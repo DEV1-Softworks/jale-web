@@ -1,0 +1,15 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 9
+
+    paths:
+        - app
+        - bootstrap/app.php
+        - config
+        - database
+        - routes
+
+    # No baseline and no ignored errors: fix the code instead. CI refuses both.
+    reportUnmatchedIgnoredErrors: true

@@ -1,0 +1,100 @@
+# Local development. Start it with `make up`, never with plain `docker compose
+# up`: the Makefile also installs dependencies, builds assets and migrates.
+
+name: jale
+
+x-app: &app
+    image: jale-app:dev
+    build:
+        context: .
+        dockerfile: docker/Dockerfile
+        target: dev
+        args:
+            UID: ${HOST_UID:-1000}
+            GID: ${HOST_GID:-1000}
+    volumes:
+        - .:/app
+    depends_on:
+        postgres:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
+    restart: unless-stopped
+
+services:
+    app:
+        <<: *app
+        environment:
+            SERVER_NAME: ':8000'
+        ports:
+            - '127.0.0.1:${APP_PORT:-8000}:8000'
+        healthcheck:
+            test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8000/up']
+            interval: 5s
+            timeout: 5s
+            retries: 12
+            start_period: 5s
+
+    # Runs queued listeners and notifications. queue:listen reloads the code for
+    # every job, so edits apply without restarting the container.
+    queue:
+        <<: *app
+        command: ['php', 'artisan', 'queue:listen', '--tries=3', '--timeout=60']
+        # The base image's health check probes the web server, which does not
+        # run in this container.
+        healthcheck:
+            disable: true
+
+    # Runs the Laravel scheduler every minute.
+    scheduler:
+        <<: *app
+        command: ['php', 'artisan', 'schedule:work']
+        # The base image's health check probes the web server, which does not
+        # run in this container.
+        healthcheck:
+            disable: true
+
+    postgres:
+        image: postgres:17.12-alpine
+        environment:
+            POSTGRES_DB: jale
+            POSTGRES_USER: jale
+            POSTGRES_PASSWORD: jale
+        volumes:
+            - postgres-data:/var/lib/postgresql/data
+            - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+        ports:
+            - '127.0.0.1:${DB_FORWARD_PORT:-5432}:5432'
+        healthcheck:
+            # Over TCP: during first-run initialization postgres listens on its
+            # socket only, and must not look ready yet.
+            test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U jale -d jale']
+            interval: 2s
+            timeout: 3s
+            retries: 30
+        restart: unless-stopped
+
+    # noeviction: idempotency records and webhook ids must never be dropped
+    # under memory pressure, or a charge could be sent twice.
+    redis:
+        image: redis:7.4.12-alpine
+        command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+        volumes:
+            - redis-data:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 2s
+            timeout: 3s
+            retries: 30
+        restart: unless-stopped
+
+    # Catches every email the app sends. Inbox: http://localhost:8025
+    mailpit:
+        image: axllent/mailpit:v1.34.1
+        ports:
+            - '127.0.0.1:${MAILPIT_PORT:-8025}:8025'
+        restart: unless-stopped
+
+volumes:
+    postgres-data:
+    redis-data:

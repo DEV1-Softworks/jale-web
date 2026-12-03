@@ -1,1 +1,70 @@
 # Jale
+
+Quotes and CoDi payments for independent tradespeople in Mexico: mechanics, carpenters, cleaners, plumbers and electricians.
+
+A worker builds a quote on their phone and sends the link by WhatsApp. The client, with no account and nothing to install, accepts it, pays a deposit with CoDi and later pays the balance. Both keep a receipt.
+
+> **Jale is not a marketplace, and money never goes through it.** Each worker connects their own [Pey](https://pey.mx) account, so every charge lands directly in that worker's account. Jale is an independent project: it is not an official Pey or Banco de México product.
+
+Built for Hackatón México 2026 with Laravel 13, Blade, Alpine.js and Tailwind CSS, on [`dev1/pey-laravel`](https://github.com/DEV1-Softworks/pey-laravel) and [`dev1/pey-php-sdk`](https://github.com/DEV1-Softworks/pey-php-sdk).
+
+## Status
+
+Work in progress. The scaffold is in place: authentication for workers, the Mexican Spanish locale, money helpers, the Docker environment and CI. Quotes, payments and receipts come next.
+
+## Quick start
+
+You need Docker with Compose, and `make`.
+
+```bash
+git clone git@github.com:DEV1-Softworks/jale-web.git
+cd jale-web
+make up
+```
+
+`make up` builds the image, installs the PHP and Node dependencies, builds the assets, creates `.env` from `.env.example`, runs the migrations and starts every service.
+
+| Service | Address |
+|---|---|
+| Jale | http://localhost:8000 |
+| Mailpit (every email the app sends) | http://localhost:8025 |
+| PostgreSQL | `localhost:5432`, database `jale`, user `jale` |
+
+If a port is taken, change `APP_PORT`, `MAILPIT_PORT` or `DB_FORWARD_PORT` in `.env` and run `make up` again.
+
+## Everyday commands
+
+| Command | What it does |
+|---|---|
+| `make up` / `make down` | Start or stop everything. Data is kept. |
+| `make test` | Run the tests (Pest) against PostgreSQL. |
+| `make lint` / `make lint-fix` | Check or fix the code style (Pint). |
+| `make analyse` | Static analysis (Larastan, level 9, no baseline). |
+| `make check` | Lint, analyse and test: what CI runs. |
+| `make sh` | Open a shell in the app container. |
+| `make logs` | Follow the logs of every service. |
+| `make fresh` | Drop every table, migrate and seed. Local data is lost. |
+| `make help` | List every target. |
+
+Run Composer, Artisan and npm through `make sh`, so they use the container's PHP 8.4 and Node 22.
+
+### Without Docker
+
+With PHP 8.4 or later (extensions `fileinfo`, `intl`, `mbstring`, `pdo_sqlite`), Composer and Node 22:
+
+```bash
+composer install
+cp .env.example .env && php artisan key:generate
+npm ci && npm run build
+composer check
+```
+
+`composer check` runs Pint, Larastan and the tests on an in-memory SQLite database. PostgreSQL and Redis are only exercised in Docker and in CI.
+
+## Money
+
+Every amount is an integer number of centavos, from the form to the database to Pey. `App\Support\Money` is the only place that turns centavos into text and back, and it never uses a float. Views print amounts with `@money($centavos)`.
+
+## Contributing
+
+`master` is production and `develop` is the integration branch; there is no `main`. Work happens on `feature/<name>` branches with one pull request each, targeting `develop`. See [CLAUDE.md](CLAUDE.md) and [.claude/rules/](.claude/rules/) for the project's rules on security, payments, the front end and testing.
