@@ -1,24 +1,24 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
+use App\Support\Money;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 
-class AppServiceProvider extends ServiceProvider
+final class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        // @money($centavos) prints "$1,234.50", escaped. Views never format
+        // amounts themselves.
+        Blade::directive('money', static fn (string $expression): string => '<?php echo e(\\'.Money::class.'::format('.$expression.')); ?>');
     }
 }
