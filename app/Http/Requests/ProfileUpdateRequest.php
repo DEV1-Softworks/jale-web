@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Models\User;
@@ -9,6 +11,14 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    /**
+     * Only a signed-in worker edits a profile, and only their own.
+     */
+    public function authorize(): bool
+    {
+        return $this->user() instanceof User;
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -24,7 +34,7 @@ class ProfileUpdateRequest extends FormRequest
                 'lowercase',
                 'email',
                 'max:255',
-                Rule::unique(User::class)->ignore($this->user()->id),
+                Rule::unique(User::class)->ignore($this->user()),
             ],
         ];
     }
