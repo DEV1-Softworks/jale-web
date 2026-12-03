@@ -1,0 +1,15 @@
+# The development image only needs docker/. Everything else is bind-mounted.
+.git
+.github
+.env*
+!.env.example
+/vendor
+/node_modules
+/public/build
+/public/hot
+/storage/logs/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/tests
+*.md

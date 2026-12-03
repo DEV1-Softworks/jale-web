@@ -1,0 +1,11 @@
+{
+	frankenphp
+}
+
+# SERVER_NAME is ":8000" locally (plain HTTP). A domain name here makes Caddy
+# obtain and renew a certificate on its own.
+{$SERVER_NAME} {
+	root * /app/public
+	encode zstd br gzip
+	php_server
+}
