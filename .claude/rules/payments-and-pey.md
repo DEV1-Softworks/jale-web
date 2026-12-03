@@ -6,7 +6,8 @@ Pey has **no sandbox and no idempotency keys**: every request to `api.pey.mx` mo
 
 - Each worker connects **their own** Pey account. A charge is always created with that worker's client and lands in that worker's account.
 - There is no platform Pey account, no commission and no payout. Hackathon rules forbid concentrating payments or charging to an account that does not belong to the credential holder.
-- `PEY_ALLOWED_CLABES` stays empty and no request sends `bankAccountId`, so no client can register or redirect to another bank account.
+- Each worker's CLABE is stored in the database, encrypted, on their `pey_connections` row. It is never a setting: `PEY_ALLOWED_CLABES` stays empty, and a CLABE allowlist, where a worker's client needs one, is built from that worker's row only.
+- No request sends a `bankAccountId` taken from request input, so no client can register or redirect to another bank account.
 - The demo worker uses this project's own Pey key, which no other project shares.
 
 ## Packages, not re-implementations

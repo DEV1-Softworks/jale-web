@@ -27,7 +27,7 @@ Without Docker, `composer check` runs the same three on SQLite.
 2. Never retry a POST to Pey. Never mark a payment paid from a webhook alone: confirm with the API using that worker's client, and match ids and amount.
 3. Verify every webhook signature before parsing, and deduplicate by `webhook-id`.
 4. Every worker resource has a policy. Public pages use unguessable tokens, are rate-limited, and answer 404 (never 403) for unknown tokens.
-5. Mask phone numbers in logs and in any UI the client did not type themselves. No full CLABEs anywhere.
+5. Mask phone numbers in logs and in any UI the client did not type themselves. A worker's CLABE lives only in the database, encrypted, never in `.env` or config, and is masked everywhere else.
 6. Money is integer centavos end to end (`App\Support\Money`). No floats.
 7. `.env*` is gitignored (except `.env.example`); gitleaks runs in CI.
 
