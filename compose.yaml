@@ -40,11 +40,19 @@ services:
     queue:
         <<: *app
         command: ['php', 'artisan', 'queue:listen', '--tries=3', '--timeout=60']
+        # The base image's health check probes the web server, which does not
+        # run in this container.
+        healthcheck:
+            disable: true
 
     # Runs the Laravel scheduler every minute.
     scheduler:
         <<: *app
         command: ['php', 'artisan', 'schedule:work']
+        # The base image's health check probes the web server, which does not
+        # run in this container.
+        healthcheck:
+            disable: true
 
     postgres:
         image: postgres:17.12-alpine
