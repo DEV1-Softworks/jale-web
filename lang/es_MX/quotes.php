@@ -24,6 +24,8 @@ return [
         'created' => 'Creaste la cotización',
         'updated' => 'Cambiaste la cotización',
         'sent' => 'La enviaste por WhatsApp',
+        'viewed' => 'Tu cliente la abrió',
+        'accepted' => 'Tu cliente la aceptó',
         'cancelled' => 'Cancelaste la cotización',
     ],
 

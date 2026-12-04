@@ -10,6 +10,7 @@ use App\Http\Controllers\PeyConnectionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicLeadController;
 use App\Http\Controllers\PublicProfileController;
+use App\Http\Controllers\PublicQuoteController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\SendQuoteController;
 use App\Http\Controllers\WorkerProfileController;
@@ -30,6 +31,16 @@ Route::get('/t/{worker:slug}', [PublicProfileController::class, 'show'])
 Route::post('/t/{worker:slug}/solicitudes', [PublicLeadController::class, 'store'])
     ->middleware('throttle:leads')
     ->name('public-profile.leads.store');
+
+// The quote a client opens from WhatsApp. `publicQuote` binds by token and
+// answers 404 for an unknown one and for a quote that was never sent.
+Route::get('/q/{publicQuote}', [PublicQuoteController::class, 'show'])
+    ->middleware('throttle:public-pages')
+    ->name('public-quote.show');
+
+Route::post('/q/{publicQuote}/aceptar', [PublicQuoteController::class, 'accept'])
+    ->middleware('throttle:quote-accept')
+    ->name('public-quote.accept');
 
 Route::middleware('auth')->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');

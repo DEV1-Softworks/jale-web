@@ -14,6 +14,8 @@ enum QuoteEventType: string
     case Created = 'created';
     case Updated = 'updated';
     case Sent = 'sent';
+    case Viewed = 'viewed';
+    case Accepted = 'accepted';
     case Cancelled = 'cancelled';
 
     public function label(): string

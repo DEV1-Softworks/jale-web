@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Enums\QuoteStatus;
+use App\Models\Quote;
 use App\Pey\WorkerCredentialsResolver;
 use App\Support\LocalTime;
 use App\Support\Money;
@@ -13,6 +15,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 final class AppServiceProvider extends ServiceProvider
@@ -41,6 +44,13 @@ final class AppServiceProvider extends ServiceProvider
         // @localdate($date) prints a calendar date, such as a quote's
         // validity, escaped.
         Blade::directive('localdate', static fn (string $expression): string => '<?php echo e(\\'.LocalTime::class.'::formatDate('.$expression.')); ?>');
+
+        // /q/{publicQuote}: a draft has not been sent to anyone, so for a
+        // client it does not exist. 404, like an unknown token.
+        Route::bind('publicQuote', static fn (string $token): Quote => Quote::query()
+            ->where('token', $token)
+            ->where('status', '!=', QuoteStatus::Draft)
+            ->firstOrFail());
 
         $this->configureRateLimits();
     }
@@ -76,6 +86,18 @@ final class AppServiceProvider extends ServiceProvider
             return [
                 Limit::perMinute(5)->by('pey-connection:minute:'.$key),
                 Limit::perHour(20)->by('pey-connection:hour:'.$key),
+            ];
+        });
+
+        // Accepting writes to the database: a few tries a minute on one
+        // quote, and a ceiling per hour across all of them.
+        RateLimiter::for('quote-accept', static function (Request $request): array {
+            $ip = $request->ip() ?? 'unknown';
+            $token = $request->route('publicQuote');
+
+            return [
+                Limit::perMinute(5)->by('quote-accept:quote:'.$ip.'|'.(is_string($token) ? $token : '')),
+                Limit::perHour(30)->by('quote-accept:all:'.$ip),
             ];
         });
     }

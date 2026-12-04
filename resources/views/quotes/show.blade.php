@@ -61,6 +61,15 @@
 
                 <p class="mt-1 text-gray-800">{{ $quote->client_name }}</p>
                 <p class="text-sm text-gray-600">{{ $quote->maskedClientPhone() }}</p>
+
+                @if ($quote->accepted_at)
+                    <p class="mt-3 text-sm text-gray-800">
+                        Aceptó como <span class="font-medium">{{ $quote->accepted_name }}</span>
+                        ({{ $quote->maskedAcceptedPhone() }}) el @localtime($quote->accepted_at).
+                    </p>
+                @elseif ($quote->viewed_at)
+                    <p class="mt-3 text-sm text-gray-600">La abrió el @localtime($quote->viewed_at).</p>
+                @endif
             </section>
 
             <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="conceptos">
