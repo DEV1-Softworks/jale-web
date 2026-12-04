@@ -110,6 +110,11 @@
             @if ($panel->kind)
                 @include('public-quote.partials.payment')
             @endif
+
+            {{-- The receipt has its own link, which can be passed on. --}}
+            <a href="{{ $quote->receiptUrl() }}" class="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-3 text-base font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                Ver recibo
+            </a>
         @elseif ($quote->canBeAccepted())
             <section id="aceptar" class="mt-4 rounded-lg bg-white p-5 shadow-sm" aria-labelledby="aceptar-titulo">
                 <h2 id="aceptar-titulo" class="text-lg font-semibold text-gray-900">Aceptar cotización</h2>
