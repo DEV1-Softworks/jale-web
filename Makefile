@@ -1,8 +1,9 @@
-# Jale: local development with Docker Compose.
+# Jale: local development with Docker Compose, and production on one server.
 #
 #   make up      build, install, migrate and start everything
 #   make test    run the test suite against PostgreSQL
 #   make check   lint, static analysis and tests (what CI runs)
+#   make deploy  update the production server (see docs/deploy.md)
 #   make help    list every target
 
 SHELL := /bin/sh
@@ -22,10 +23,18 @@ EXEC := $(COMPOSE) exec -T app
 # Tests use their own database, the array cache and the sync queue (phpunit.xml).
 TEST_ENV := -e DB_CONNECTION=pgsql -e DB_DATABASE=jale_test
 
+# Production. PROD runs on the server; `make deploy` runs on your machine and
+# reaches the server over SSH.
+PROD := docker compose -f compose.prod.yaml
+DEPLOY_HOST ?=
+DEPLOY_PATH ?= /srv/jale
+DEPLOY_REF ?= master
+
 .PHONY: help up down restart ps logs sh install assets migrate fresh test lint lint-fix analyse audit check
+.PHONY: deploy prod-up prod-down prod-ps prod-logs prod-backup prod-restore
 
 help: ## List the targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
 
 .env:
 	cp .env.example .env
@@ -86,3 +95,37 @@ audit: ## Check dependencies for known vulnerabilities
 	$(EXEC) npm audit --audit-level=high
 
 check: lint analyse test ## Lint, static analysis and tests (what CI runs)
+
+# ---- production (docs/deploy.md) ----------------------------------------------
+
+deploy: ## From your machine: put DEPLOY_REF on the server and restart it
+	@test -n "$(DEPLOY_HOST)" || { echo "Usage: make deploy DEPLOY_HOST=user@server [DEPLOY_REF=master] [DEPLOY_PATH=/srv/jale]"; exit 1; }
+	ssh "$(DEPLOY_HOST)" 'set -e; cd "$(DEPLOY_PATH)"; git fetch --tags --prune origin; git checkout --detach "$$(git rev-parse --verify --quiet "origin/$(DEPLOY_REF)^{commit}" || git rev-parse --verify "$(DEPLOY_REF)^{commit}")"; git log -1 --oneline; make prod-up'
+
+prod-up: ## On the server: build, back up the database, migrate and start
+	@test -f .env || { echo "There is no .env here. docs/deploy.md lists what it must hold."; exit 1; }
+	$(PROD) build
+	$(PROD) up --detach --wait postgres redis
+	$(PROD) run --rm backup once
+	$(PROD) run --rm --no-deps app php artisan migrate --force
+	$(PROD) up --detach --wait --remove-orphans
+	$(PROD) ps
+
+prod-down: ## On the server: stop everything (data and certificates are kept)
+	$(PROD) down
+
+prod-ps: ## On the server: show the state of every service
+	$(PROD) ps
+
+prod-logs: ## On the server: follow the logs of every service
+	$(PROD) logs --follow --tail=100
+
+prod-backup: ## On the server: back up the database now, into ./backups
+	$(PROD) run --rm backup once
+
+prod-restore: ## On the server: REPLACE the database with FILE=jale-....sql.gz (needs CONFIRM=yes)
+	@test -n "$(FILE)" || { echo "Usage: make prod-restore FILE=jale-20261208T060000Z.sql.gz CONFIRM=yes"; ls -1 backups 2>/dev/null; exit 1; }
+	@test "$(CONFIRM)" = "yes" || { echo "This replaces the current database with $(FILE). Add CONFIRM=yes to go on."; exit 1; }
+	$(PROD) stop app queue scheduler
+	$(PROD) run --rm backup restore "/backups/$(notdir $(FILE))"
+	$(PROD) start app queue scheduler

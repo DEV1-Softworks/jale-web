@@ -12,6 +12,9 @@
 /public/storage
 /public/fonts-manifest.dev.json
 
+# Database backups made in production
+/backups
+
 # Tool caches and logs
 *.log
 /.phpunit.cache

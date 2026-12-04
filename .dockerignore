@@ -1,4 +1,5 @@
-# The development image only needs docker/. Everything else is bind-mounted.
+# The development image only needs docker/; its code is bind-mounted. The
+# production image copies everything that is not listed here.
 .git
 .github
 .env*
@@ -12,4 +13,7 @@
 /storage/framework/sessions/*
 /storage/framework/views/*
 /tests
+/backups
+/docs
+/.claude
 *.md

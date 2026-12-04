@@ -2,11 +2,18 @@
 	frankenphp
 }
 
-# SERVER_NAME is ":8000" locally (plain HTTP). A domain name here makes Caddy
-# obtain and renew a certificate on its own.
-{$SERVER_NAME} {
+(app) {
 	root * /app/public
 	encode zstd br gzip
+
+	# The app sends these on every page. Files that Caddy serves itself (built
+	# assets, icons, the service worker) never reach the app, so they get them
+	# here: "?" sets a header only when the answer does not have it yet.
+	header {
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "DENY"
+		?Referrer-Policy "same-origin"
+	}
 
 	# Vite puts a hash of the content in each file name, so a built file never
 	# changes and a phone can keep it for good.
@@ -21,4 +28,16 @@
 	header @manifest Content-Type "application/manifest+json"
 
 	php_server
+}
+
+# SERVER_NAME is ":8000" locally (plain HTTP). A domain name here makes Caddy
+# obtain and renew a certificate on its own.
+{$SERVER_NAME} {
+	import app
+}
+
+# Plain HTTP on a port that is never published: the health check of the
+# production container asks here, where no certificate is involved.
+http://:8080 {
+	import app
 }

@@ -281,3 +281,120 @@ jobs:
       - name: make down
         if: always()
         run: make down
+
+  # Builds the production image and runs the production stack as the server
+  # does, over plain HTTP: a certificate needs the real domain.
+  production:
+    name: Production image (make prod-up, backup, restore)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PROD: docker compose -f compose.prod.yaml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The key and the password are made here, so no secret is in the repository.
+      - name: Write a production .env
+        run: |
+          {
+            echo "APP_NAME=Jale"
+            echo "APP_KEY=base64:$(openssl rand -base64 32)"
+            echo "APP_URL=http://localhost"
+            echo "APP_LOCALE=es_MX"
+            echo "APP_FALLBACK_LOCALE=en"
+            echo "SERVER_NAME=http://localhost"
+            echo "DB_DATABASE=jale"
+            echo "DB_USERNAME=jale"
+            echo "DB_PASSWORD=$(openssl rand -hex 24)"
+            echo "CACHE_STORE=redis"
+            echo "QUEUE_CONNECTION=redis"
+            echo "SESSION_DRIVER=redis"
+            echo "MAIL_MAILER=log"
+            echo "MAIL_FROM_ADDRESS=hola@jale.test"
+            echo "MAIL_FROM_NAME=Jale"
+          } > .env
+
+      - name: make prod-up
+        run: make prod-up
+
+      - name: Check that the app answers, in production mode
+        run: |
+          curl -fsS http://localhost/up > /dev/null
+          curl -fsS http://localhost/ | grep -q 'Cotiza desde tu celular'
+          curl -fsS http://localhost/login | grep -q 'Iniciar sesión'
+          curl -fsSI http://localhost/login > headers.txt
+          grep -qi '^set-cookie: .*; secure' headers.txt
+          grep -qi "^content-security-policy: default-src 'self'" headers.txt
+          test "$(grep -ci '^x-frame-options:' headers.txt)" = "1"
+          $PROD exec -T app php artisan about --only=environment --json > about.json
+          grep -q '"environment":"production"' about.json
+          grep -q '"debug_mode":false' about.json
+
+      - name: Check that an error shows no debug output
+        run: |
+          test "$(curl -s -o not-found.html -w '%{http_code}' http://localhost/t/nadie)" = "404"
+          grep -q 'lang="es-MX"' not-found.html
+          if grep -qiE 'stack trace|vendor/laravel|Whoops' not-found.html; then
+            echo "::error::The error page shows debug output."
+            exit 1
+          fi
+
+      - name: Check the files Caddy serves itself
+        run: |
+          stylesheet="$(curl -fsS http://localhost/offline | grep -o '/build/assets/[^"]*\.css' | head -n 1)"
+          test -n "$stylesheet"
+          curl -fsSI "http://localhost${stylesheet}" > headers.txt
+          grep -qi '^cache-control: public, max-age=31536000, immutable' headers.txt
+          grep -qi '^x-content-type-options: nosniff' headers.txt
+          grep -qi '^x-frame-options: DENY' headers.txt
+          curl -fsSI http://localhost/sw.js | grep -qi '^cache-control: no-cache'
+          curl -fsSI http://localhost/manifest.webmanifest | grep -qi '^content-type: application/manifest+json'
+
+      - name: Check what is in the image
+        run: |
+          test "$($PROD exec -T app id -u)" = "1000"
+          $PROD exec -T app sh -c 'test ! -e .env && test ! -e tests && test ! -e node_modules && test ! -e vendor/pestphp && test ! -e backups'
+          $PROD exec -T app sh -c 'test -f public/build/manifest.json && test -f bootstrap/cache/config.php && test -f bootstrap/cache/routes-v7.php'
+          $PROD exec -T app php -r 'exit(ini_get("opcache.validate_timestamps") === "0" && ini_get("zend.exception_ignore_args") === "1" && ini_get("display_errors") !== "1" ? 0 : 1);'
+          $PROD exec -T app php artisan migrate:status | grep -q 'create_users_table'
+
+      - name: Check that every service is running
+        run: |
+          $PROD ps
+          for service in app queue scheduler postgres redis backup; do
+            state="$($PROD ps --format '{{.State}}' "$service")"
+            if [ "$state" != "running" ]; then
+              echo "::error::Service ${service} is ${state:-missing}, expected running."
+              exit 1
+            fi
+          done
+
+      # A row written before the backup must be back after the restore, and a
+      # row written after the backup must be gone.
+      - name: Back up and restore the database
+        run: |
+          query() { $PROD exec -T postgres psql -U jale -d jale -tA -c "$1"; }
+          query "create table ci_marker (note text); insert into ci_marker values ('before');"
+          make prod-backup
+          file="$(sudo ls -1t backups | head -n 1)"
+          echo "Newest backup: ${file}"
+          test "$(sudo stat -c '%a' "backups/${file}")" = "600"
+          query "insert into ci_marker values ('after');"
+          if make prod-restore FILE="$file"; then
+            echo "::error::make prod-restore must refuse to run without CONFIRM=yes."
+            exit 1
+          fi
+          make prod-restore FILE="$file" CONFIRM=yes
+          test "$(query 'select string_agg(note, chr(44)) from ci_marker;')" = "before"
+          curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://localhost/up > /dev/null
+
+      - name: Show the logs
+        if: failure()
+        run: $PROD logs --no-color --tail=200
+
+      - name: make prod-down
+        if: always()
+        run: make prod-down

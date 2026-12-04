@@ -70,6 +70,10 @@ composer check
 
 `composer check` runs Pint, Larastan and the tests on an in-memory SQLite database. PostgreSQL and Redis are only exercised in Docker and in CI.
 
+## Deploying
+
+Production is one server with Docker Compose and automatic HTTPS: `make deploy DEPLOY_HOST=user@server`. [docs/deploy.md](docs/deploy.md) covers the first deploy, the `.env` file, backups and restoring one.
+
 ## Money
 
 Every amount is an integer number of centavos, from the form to the database to Pey. `App\Support\Money` is the only place that turns centavos into text and back, and it never uses a float. Views print amounts with `@money($centavos)`.

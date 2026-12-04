@@ -1,0 +1,129 @@
+# Production, on one server. Start it with `make prod-up` (or `make deploy`
+# from your machine): it also backs up the database and migrates.
+#
+# Every setting comes from the .env file next to this one, which is never in
+# the repository. docs/deploy.md lists what it must hold.
+
+name: jale-prod
+
+x-app: &app
+    image: jale-app:prod
+    build:
+        context: .
+        dockerfile: docker/Dockerfile
+        target: prod
+    env_file:
+        - .env
+    # These win over .env, so a mistake there cannot turn on the debug page or
+    # point the app at another database.
+    environment: &app-environment
+        APP_ENV: production
+        APP_DEBUG: 'false'
+        LOG_CHANNEL: stderr
+        DB_CONNECTION: pgsql
+        DB_HOST: postgres
+        DB_PORT: '5432'
+        REDIS_HOST: redis
+        REDIS_PORT: '6379'
+    depends_on:
+        postgres:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
+    restart: unless-stopped
+
+services:
+    # Caddy and PHP. With a domain name in SERVER_NAME, Caddy gets a
+    # certificate from Let's Encrypt and renews it; it needs ports 80 and 443.
+    app:
+        <<: *app
+        environment:
+            <<: *app-environment
+            SERVER_NAME: ${SERVER_NAME:?Set SERVER_NAME in .env, for example jale.dev1.mx}
+        ports:
+            - '80:80'
+            - '443:443'
+            - '443:443/udp'
+        volumes:
+            # Certificates. Losing this volume means asking for new ones, and
+            # Let's Encrypt limits how often.
+            - caddy-data:/data/caddy
+            - caddy-config:/config/caddy
+        healthcheck:
+            test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8080/up']
+            interval: 10s
+            timeout: 5s
+            retries: 12
+            start_period: 20s
+
+    # Runs queued listeners and notifications. A job that sends a charge to Pey
+    # must set its own `tries` to 1: a POST to Pey is never sent twice.
+    queue:
+        <<: *app
+        command: ['php', 'artisan', 'queue:work', '--tries=3', '--timeout=60', '--max-time=3600']
+        stop_grace_period: 70s
+        healthcheck:
+            disable: true
+
+    # Runs the Laravel scheduler every minute.
+    scheduler:
+        <<: *app
+        command: ['php', 'artisan', 'schedule:work']
+        healthcheck:
+            disable: true
+
+    # No published port: only the other services reach the database.
+    postgres:
+        image: postgres:17.12-alpine
+        environment:
+            POSTGRES_DB: ${DB_DATABASE:-jale}
+            POSTGRES_USER: ${DB_USERNAME:-jale}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+        volumes:
+            - postgres-data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+            interval: 2s
+            timeout: 3s
+            retries: 30
+        restart: unless-stopped
+
+    # noeviction: idempotency records and webhook ids must never be dropped
+    # under memory pressure, or a charge could be sent twice.
+    redis:
+        image: redis:7.4.12-alpine
+        command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+        volumes:
+            - redis-data:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 2s
+            timeout: 3s
+            retries: 30
+        restart: unless-stopped
+
+    # One compressed dump of the database a day, in ./backups on the server.
+    # They are on the same disk as the database: copy them somewhere else.
+    backup:
+        image: postgres:17.12-alpine
+        entrypoint: ['/bin/sh', '/usr/local/bin/backup.sh']
+        command: ['daily']
+        environment:
+            PGHOST: postgres
+            PGDATABASE: ${DB_DATABASE:-jale}
+            PGUSER: ${DB_USERNAME:-jale}
+            PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+            BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+        volumes:
+            - ./docker/backup.sh:/usr/local/bin/backup.sh:ro
+            - ./backups:/backups
+        depends_on:
+            postgres:
+                condition: service_healthy
+        restart: unless-stopped
+
+volumes:
+    postgres-data:
+    redis-data:
+    caddy-data:
+    caddy-config:
