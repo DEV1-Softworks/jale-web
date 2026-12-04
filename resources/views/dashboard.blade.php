@@ -34,6 +34,32 @@
                 </div>
             @endunless
 
+            <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="cotizaciones">
+                <h3 id="cotizaciones" class="text-lg font-semibold text-gray-900">Cotizaciones</h3>
+
+                <p class="mt-1 text-sm text-gray-600">
+                    @if ($quoteCount === 0)
+                        Arma tu primera cotización y envíala por WhatsApp.
+                    @elseif ($quoteCount === 1)
+                        Tienes 1 cotización.
+                    @else
+                        Tienes {{ $quoteCount }} cotizaciones.
+                    @endif
+                </p>
+
+                <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+                    <a href="{{ route('quotes.create') }}" class="flex min-h-[44px] w-full items-center justify-center rounded-md bg-gray-800 px-4 py-3 text-base font-semibold text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto">
+                        Nueva cotización
+                    </a>
+
+                    @if ($quoteCount > 0)
+                        <a href="{{ route('quotes.index') }}" class="flex min-h-[44px] w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-3 text-base font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto">
+                            Ver cotizaciones
+                        </a>
+                    @endif
+                </div>
+            </section>
+
             <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="pagina-publica">
                 <h3 id="pagina-publica" class="text-lg font-semibold text-gray-900">Tu página pública</h3>
 
@@ -45,7 +71,7 @@
                     <a href="{{ $profileUrl }}" class="font-medium text-indigo-700 underline">{{ $profileUrl }}</a>
                 </p>
 
-                <a href="{{ $shareUrl }}" rel="noopener noreferrer" class="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-md bg-gray-800 px-4 py-3 text-base font-semibold text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto sm:inline-flex">
+                <a href="{{ $shareUrl }}" rel="noopener noreferrer" class="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-3 text-base font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto sm:inline-flex">
                     Compartir por WhatsApp
                 </a>
             </section>

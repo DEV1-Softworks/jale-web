@@ -22,6 +22,7 @@ final class DashboardController extends Controller
             'profileUrl' => $profileUrl,
             'shareUrl' => 'https://wa.me/?text='.rawurlencode('Pídeme una cotización aquí: '.$profileUrl),
             'leadCount' => $user->leads()->count(),
+            'quoteCount' => $user->quotes()->count(),
         ]);
     }
 }

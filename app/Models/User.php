@@ -51,6 +51,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<Quote, $this>
+     */
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class);
+    }
+
+    /**
      * A worker is onboarded once they have a trade, a zone, a phone and the
      * slug of their public page.
      */

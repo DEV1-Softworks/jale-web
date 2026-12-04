@@ -16,6 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
  * The policy allows this origin only: no CDN, no web font, no inline script,
  * no inline style and no inline event handler. 'unsafe-eval' is there for
  * Alpine's standard build, which compiles the expressions written in Blade.
+ *
+ * The one other origin is https://wa.me in form-action: "Enviar por WhatsApp"
+ * is a form whose answer redirects there, and Chrome checks that redirect.
  */
 final class SecurityHeaders
 {
@@ -25,7 +28,7 @@ final class SecurityHeaders
         ."img-src 'self' data:; "
         ."font-src 'self'; "
         ."connect-src 'self'; "
-        ."form-action 'self'; "
+        ."form-action 'self' https://wa.me; "
         ."base-uri 'self'; "
         ."object-src 'none'; "
         ."frame-ancestors 'none'";

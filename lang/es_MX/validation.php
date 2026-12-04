@@ -194,6 +194,17 @@ return [
         'bio' => 'la descripción',
         'message' => 'el mensaje',
         'privacy' => 'el aviso de privacidad',
+        'title' => 'el título',
+        'client_name' => 'el nombre del cliente',
+        'client_phone' => 'el teléfono del cliente',
+        'notes' => 'las notas',
+        'valid_until' => 'la vigencia',
+        'deposit_percent' => 'el anticipo',
+        'items' => 'los conceptos',
+        'items.*.description' => 'el concepto',
+        'items.*.kind' => 'el tipo',
+        'items.*.quantity' => 'la cantidad',
+        'items.*.unit_price' => 'el precio',
     ],
 
 ];

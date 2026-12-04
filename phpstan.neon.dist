@@ -11,5 +11,9 @@ parameters:
         - database
         - routes
 
+    # Read each model's casts() method, so `status` is a QuoteStatus and
+    # `valid_until` a date instead of the column's plain string.
+    parseModelCastsMethod: true
+
     # No baseline and no ignored errors: fix the code instead. CI refuses both.
     reportUnmatchedIgnoredErrors: true
