@@ -7,9 +7,11 @@ namespace App\Http\Controllers;
 use App\Actions\AcceptQuote;
 use App\Actions\MarkQuoteViewed;
 use App\Data\PaymentPanel;
+use App\Enums\PaymentStatus;
 use App\Enums\QuoteStatus;
 use App\Exceptions\QuoteStateException;
 use App\Http\Requests\AcceptQuoteRequest;
+use App\Models\Payment;
 use App\Models\Quote;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,6 +48,7 @@ final class PublicQuoteController extends Controller
                 'cancelled' => $publicQuote->status === QuoteStatus::Cancelled,
                 'expired' => $publicQuote->hasExpiredForClient(),
                 'panel' => PaymentPanel::for($publicQuote, $request->userAgent()),
+                'paidPayments' => $publicQuote->payments->filter(static fn (Payment $payment): bool => $payment->status === PaymentStatus::Paid)->values(),
                 'canCharge' => $publicQuote->worker?->canCharge() ?? false,
             ])
             ->header('Cache-Control', 'no-store, private')

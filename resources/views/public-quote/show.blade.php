@@ -105,6 +105,28 @@
                 </p>
 
                 <p class="mt-3 text-sm font-medium text-gray-900">Estado: {{ $quote->status->label() }}</p>
+
+                @if ($paidPayments->isNotEmpty())
+                    <ul class="mt-3 space-y-1 border-t border-gray-200 pt-3 text-sm text-gray-800">
+                        @foreach ($paidPayments as $payment)
+                            <li class="flex items-start justify-between gap-3">
+                                <span>
+                                    ✓ {{ $payment->kind->label() }} pagado
+                                    @if ($payment->paid_at)
+                                        <span class="block text-xs text-gray-600">@localtime($payment->paid_at)</span>
+                                    @endif
+                                </span>
+                                <span class="shrink-0 font-medium text-gray-900">@money($payment->amount_centavos)</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                @if ($quote->status === \App\Enums\QuoteStatus::DepositPaid)
+                    <p class="mt-3 text-sm text-gray-700">
+                        El saldo de @money($quote->balance_centavos) se paga al terminar el trabajo: {{ $worker->name }} te enviará el enlace.
+                    </p>
+                @endif
             </section>
 
             @if ($panel->kind)
