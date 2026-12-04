@@ -15,9 +15,10 @@ Work in progress. What works today:
 - A worker registers, verifies their email and fills in their trade, zone, phone and public link.
 - Each worker has a public page at `/t/{slug}` where anyone can ask for a quote. The worker gets an email and sees the request in the app.
 - A worker builds a quote with labor and materials, a deposit percentage and a validity date, and sends its link by WhatsApp. Totals are computed on the server in centavos.
+- A worker connects their own Pey account in "Cobros con CoDi": API key, webhook secret and CLABE. The key is tried on a read-only call to Pey before anything is stored; the three values are encrypted in the database and never shown again, only their last 4 characters. There is no platform account: `PEY_API_KEY` is not used and `PEY_ALLOWED_CLABES` stays empty.
 - Security headers with a Content Security Policy, rate limits on the public pages, and a privacy notice at `/privacidad`.
 
-The page where the client accepts the quote, payments and receipts come next.
+The page where the client accepts the quote, payments, the webhook endpoint and receipts come next.
 
 ## Quick start
 
