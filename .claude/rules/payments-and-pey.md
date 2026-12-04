@@ -14,6 +14,7 @@ Pey has **no sandbox and no idempotency keys**: every request to `api.pey.mx` mo
 
 - Clients, validation, retries, signature checks, idempotency decisions and DTOs belong to `dev1/pey-php-sdk`; Laravel wiring belongs to `dev1/pey-laravel`. If the app needs something they lack, stop and propose a change in that repo.
 - Never hand-roll a signature check. Never use anything the packages mark `@internal`.
+- Reach a worker's Pey account through `App\Pey\WorkerPey` (`client()` and `idempotent()`), never through `Pey::forTenant()` or `Pey::idempotentFor()` directly: it is what makes fake mode work, and a test refuses the facade anywhere else in `app/`.
 - v0.1.0 of the bridge is single-tenant. Per-worker clients and per-worker webhook secrets are being added there; do not build them in the app without the maintainer's approval.
 
 ## Creating a charge
@@ -43,4 +44,5 @@ Pey has **no sandbox and no idempotency keys**: every request to `api.pey.mx` mo
 
 - Tests never reach Pey: use `Pey::fake()` and the SDK's `WebhookSigner`.
 - `PEY_MODE=fake` runs the whole app on the fake. `jale:simulate-payment` signs with the SDK's signer and posts to the local endpoint.
+- Fake mode is built in the app on the packages' public API only (the maintainer decided on 2026-12-04 that no bridge release will add it): `App\Pey\Fake\FakePeyAccounts` keeps one `FakePeyClient` per worker in the cache with `snapshot()` and `fromSnapshot()`, under a lock. It is refused in production, and any `PEY_MODE` other than `live` or `fake` stops the app.
 - Try the real API only with amounts of a peso or two.

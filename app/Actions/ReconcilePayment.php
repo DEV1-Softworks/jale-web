@@ -11,6 +11,7 @@ use App\Enums\QuoteEventType;
 use App\Exceptions\PeyUnavailableException;
 use App\Models\Payment;
 use App\Models\Quote;
+use App\Pey\WorkerPey;
 use Dev1\Pey\Dto\Response\Transaction;
 use Dev1\Pey\Dto\Response\TransactionSummary;
 use Dev1\Pey\Enum\PayableType;
@@ -18,7 +19,6 @@ use Dev1\Pey\Exception\AuthenticationException;
 use Dev1\Pey\Exception\ForbiddenException;
 use Dev1\Pey\Exception\NotFoundException;
 use Dev1\Pey\Exception\PeyException;
-use Dev1\Pey\Laravel\Facades\Pey;
 use Dev1\Pey\PeyClientInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -50,6 +50,7 @@ final class ReconcilePayment
 
     public function __construct(
         private readonly ConfirmPayment $confirmPayment,
+        private readonly WorkerPey $workerPey,
     ) {}
 
     /**
@@ -70,7 +71,7 @@ final class ReconcilePayment
 
         // GETs only: asking again is always safe.
         try {
-            $paid = $this->paidTransactions(Pey::forTenant($worker->ulid), $payment);
+            $paid = $this->paidTransactions($this->workerPey->client($worker->ulid), $payment);
         } catch (AuthenticationException|ForbiddenException $e) {
             // Pey no longer takes the key: asking again would only fail again.
             $worker->peyConnection?->markRejected();

@@ -14,10 +14,10 @@ use App\Exceptions\PeyUnavailableException;
 use App\Models\Payment;
 use App\Models\Quote;
 use App\Models\User;
+use App\Pey\WorkerPey;
 use Dev1\Pey\Dto\Response\Transaction;
 use Dev1\Pey\Enum\PayableType;
 use Dev1\Pey\Exception\PeyException;
-use Dev1\Pey\Laravel\Facades\Pey;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -32,6 +32,10 @@ use Illuminate\Support\Facades\Log;
  */
 final class ConfirmPayment
 {
+    public function __construct(
+        private readonly WorkerPey $workerPey,
+    ) {}
+
     /**
      * Safe to run any number of times, and at the same time: the change
      * happens once, under a lock, and a Pey transaction settles one charge.
@@ -65,7 +69,7 @@ final class ConfirmPayment
 
         // A GET: asking again is always safe.
         try {
-            $transaction = Pey::forTenant($worker->ulid)->transactions()->get($transactionId);
+            $transaction = $this->workerPey->client($worker->ulid)->transactions()->get($transactionId);
         } catch (PeyException $e) {
             throw PeyUnavailableException::from($e);
         }

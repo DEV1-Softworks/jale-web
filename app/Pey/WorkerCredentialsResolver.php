@@ -13,8 +13,9 @@ use SensitiveParameter;
 
 /**
  * Tells the Pey packages which credentials belong to a worker. The tenant id
- * is the worker's ULID, so `Pey::forTenant($worker->ulid)` charges with that
- * worker's key and `/webhooks/pey/{ulid}` verifies with that worker's secret.
+ * is the worker's ULID, so a client asked for that ULID (see WorkerPey) charges
+ * with that worker's key, and `/webhooks/pey/{ulid}` verifies with that
+ * worker's secret.
  *
  * The packages ask on every use and cache nothing, so a key a worker replaces
  * stops being used at once.

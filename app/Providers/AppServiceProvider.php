@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Enums\PeyMode;
 use App\Enums\QuoteStatus;
 use App\Models\Quote;
 use App\Models\User;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use RuntimeException;
 
 final class AppServiceProvider extends ServiceProvider
 {
@@ -37,6 +39,12 @@ final class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // A made-up Pey must never answer for real charges, and a mistyped
+        // mode must not pass for either.
+        if (PeyMode::current()->isFake() && $this->app->isProduction()) {
+            throw new RuntimeException('PEY_MODE=fake cannot be used in production: no charge would be real.');
+        }
+
         // @money($centavos) prints "$1,234.50", escaped. Views never format
         // amounts themselves.
         Blade::directive('money', static fn (string $expression): string => '<?php echo e(\\'.Money::class.'::format('.$expression.')); ?>');

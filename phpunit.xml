@@ -43,6 +43,7 @@
         <env name="PEY_WEBHOOK_SECRET" value=""/>
         <env name="PEY_WEBHOOK_SECRET_PREVIOUS" value=""/>
         <env name="PEY_LOG_CHANNEL" value=""/>
+        <env name="PEY_MODE" value="live"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

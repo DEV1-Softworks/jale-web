@@ -11,6 +11,7 @@ use App\Enums\QuoteEventType;
 use App\Models\Payment;
 use App\Models\Quote;
 use App\Models\User;
+use App\Pey\WorkerPey;
 use Dev1\Pey\Dto\Request\CreatePaymentLinkRequest;
 use Dev1\Pey\Dto\Request\CreatePushNotificationRequest;
 use Dev1\Pey\Dto\Request\CreateQrRequest;
@@ -20,7 +21,6 @@ use Dev1\Pey\Exception\ConfigurationException;
 use Dev1\Pey\Exception\ForbiddenException;
 use Dev1\Pey\Exception\PeyException;
 use Dev1\Pey\Exception\ValidationException;
-use Dev1\Pey\Laravel\Facades\Pey;
 use Dev1\Pey\Money\Amount;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -41,6 +41,10 @@ final class SendPaymentToPey
 {
     /** What a bank's app shows of a concept. */
     private const CONCEPT_LENGTH = 40;
+
+    public function __construct(
+        private readonly WorkerPey $workerPey,
+    ) {}
 
     public function handle(Payment $payment): Payment
     {
@@ -95,7 +99,7 @@ final class SendPaymentToPey
      */
     private function send(Payment $payment, Quote $quote, User $worker): array
     {
-        $requests = Pey::idempotentFor($worker->ulid);
+        $requests = $this->workerPey->idempotent($worker->ulid);
         $key = $payment->idempotencyKey();
         $amount = Amount::fromCentavos($payment->amount_centavos);
         $concept = Str::limit(Str::ascii($payment->kind->label().': '.$quote->title), self::CONCEPT_LENGTH, '');
