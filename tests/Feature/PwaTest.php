@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\SecurityHeaders;
 use App\Models\Quote;
 
 /**
@@ -88,4 +89,43 @@ it('offers a client nothing to install and loads no script for them', function (
     'the worker\'s public page' => [fn (): string => '/t/'.plumber()->slug],
     'a quote' => [fn (): string => '/q/'.Quote::factory()->for(plumber(), 'worker')->sent()->create()->token],
     'the privacy notice' => [fn (): string => '/privacidad'],
+    'the offline page' => [fn (): string => '/offline'],
 ]);
+
+it('shows a page in Spanish when there is no connection', function (): void {
+    $this->get('/offline')
+        ->assertOk()
+        ->assertSee('Sin conexión')
+        ->assertSee('Revisa tu internet y vuelve a intentar.')
+        ->assertSee('Reintentar')
+        ->assertSee('<meta name="robots" content="noindex, nofollow">', escape: false)
+        ->assertHeader('Content-Security-Policy', SecurityHeaders::CONTENT_SECURITY_POLICY);
+});
+
+it('says nothing about the worker on the offline page, which is stored on the phone', function (): void {
+    $worker = plumber();
+
+    $html = $this->actingAs($worker)->get('/offline')->assertOk()->getContent();
+
+    expect($html)
+        ->not->toContain($worker->name)
+        ->not->toContain($worker->email)
+        ->not->toContain((string) $worker->slug)
+        ->not->toContain('csrf')
+        ->not->toContain('<form');
+});
+
+it('serves the service worker from the root, so it covers every page', function (): void {
+    expect(public_path('sw.js'))->toBeFile();
+});
+
+it('stores nothing but the offline page and its stylesheet', function (): void {
+    $worker = (string) file_get_contents(public_path('sw.js'));
+
+    // Every write to the cache, and what it writes.
+    preg_match_all('/cache\.(?:put|add|addAll)\(([^)]*)\)/', $worker, $writes);
+
+    expect($writes[1])->toBe(['stylesheets', 'OFFLINE_URL, response'])
+        ->and($worker)->toContain("const OFFLINE_URL = '/offline';")
+        ->toContain("if (request.method !== 'GET') {");
+});

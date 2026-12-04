@@ -21,6 +21,9 @@ Route::get('/', function () {
 
 Route::view('/privacidad', 'privacy')->name('privacy');
 
+// The page the service worker stores and shows when there is no connection.
+Route::view('/offline', 'offline')->name('offline');
+
 // Public pages a client opens from a link. No account, rate-limited, and an
 // unknown slug answers 404.
 Route::get('/t/{worker:slug}', [PublicProfileController::class, 'show'])
