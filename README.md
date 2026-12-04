@@ -16,7 +16,8 @@ Work in progress. What works today:
 - Each worker has a public page at `/t/{slug}` where anyone can ask for a quote. The worker gets an email and sees the request in the app.
 - A worker builds a quote with labor and materials, a deposit percentage and a validity date, and sends its link by WhatsApp. Totals are computed on the server in centavos.
 - The client opens the link at `/q/{token}` with no account, sees the quote and accepts it with their name, phone and consent. The worker sees when it was opened and accepted. An unknown token, or a quote that was never sent, answers 404.
-- Security headers with a Content Security Policy, rate limits on the public pages, and a privacy notice at `/privacidad`.
+- A worker can install Jale on their phone from the browser. Without a connection it shows a page that says so; it never keeps a quote, a payment status or a signed-in page on the phone.
+- Security headers with a Content Security Policy that allows no inline code and no `eval`, rate limits on the public pages, and a privacy notice at `/privacidad`.
 
 Connecting a Pey account, payments and receipts come next.
 
