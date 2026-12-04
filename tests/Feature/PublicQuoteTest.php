@@ -6,6 +6,9 @@ use App\Enums\QuoteEventType;
 use App\Enums\QuoteStatus;
 use App\Models\Quote;
 use App\Models\User;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -396,5 +399,42 @@ describe('a quote that is closed', function (): void {
             ->assertSeeText('✓ Cotización aceptada')
             ->assertSeeText('Estado: Anticipo pagado')
             ->assertDontSeeText('Aceptar cotización');
+    });
+});
+
+describe('a form that waited too long', function (): void {
+    it('sends the client back to the page instead of an error', function (string $path, string $back): void {
+        $response = app(ExceptionHandler::class)->render(
+            Request::create($path, 'POST'),
+            new TokenMismatchException('CSRF token mismatch.'),
+        );
+
+        expect($response->getStatusCode())->toBe(302)
+            ->and($response->headers->get('Location'))->toBe(url($back))
+            ->and(session('error'))->toBe('La página caducó mientras la leías. Inténtalo de nuevo.');
+    })->with([
+        'accepting a quote' => ['/q/01jabcdefghjkmnpqrstvwxyz0/aceptar', '/q/01jabcdefghjkmnpqrstvwxyz0'],
+        'asking for a quote' => ['/t/juan-plomero/solicitudes', '/t/juan-plomero'],
+    ]);
+
+    it('leaves every other expired form as it was', function (): void {
+        $response = app(ExceptionHandler::class)->render(
+            Request::create('/quotes', 'POST'),
+            new TokenMismatchException('CSRF token mismatch.'),
+        );
+
+        expect($response->getStatusCode())->toBe(419);
+    });
+
+    it('shows the message on the page', function (): void {
+        $quote = sentQuote();
+
+        $this->withSession(['error' => 'La página caducó mientras la leías. Inténtalo de nuevo.'])
+            ->get("/q/{$quote->token}")
+            ->assertSeeText('La página caducó mientras la leías. Inténtalo de nuevo.');
+
+        $this->withSession(['error' => 'La página caducó mientras la leías. Inténtalo de nuevo.'])
+            ->get('/t/juan-plomero')
+            ->assertSeeText('La página caducó mientras la leías. Inténtalo de nuevo.');
     });
 });

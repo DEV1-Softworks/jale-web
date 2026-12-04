@@ -17,6 +17,12 @@
     <section id="pedir-cotizacion" class="mt-4 rounded-lg bg-white p-5 shadow-sm" aria-labelledby="pedir-cotizacion-titulo">
         <h2 id="pedir-cotizacion-titulo" class="text-lg font-semibold text-gray-900">Pedir cotización</h2>
 
+        @if (session('error'))
+            <p role="alert" class="mt-3 rounded-md border border-red-700 bg-red-50 p-3 text-sm font-medium text-red-900">
+                ✕ {{ session('error') }}
+            </p>
+        @endif
+
         @if (session('status') === 'lead-sent')
             <p role="status" class="mt-3 rounded-md border border-green-700 bg-green-50 p-3 text-sm font-medium text-green-900">
                 ✓ Listo. {{ $worker->name }} recibió tu solicitud y te contactará pronto.
