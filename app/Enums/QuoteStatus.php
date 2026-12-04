@@ -52,6 +52,17 @@ enum QuoteStatus: string
     }
 
     /**
+     * The client said yes, and the quote is still alive or fully paid.
+     */
+    public function isAccepted(): bool
+    {
+        return $this === self::Accepted
+            || $this === self::DepositPaid
+            || $this === self::BalanceRequested
+            || $this === self::Paid;
+    }
+
+    /**
      * Nothing more happens to a quote in one of these states.
      */
     public function isFinal(): bool

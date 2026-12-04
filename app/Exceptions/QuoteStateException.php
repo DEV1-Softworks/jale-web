@@ -28,6 +28,22 @@ final class QuoteStateException extends DomainException
         return new self(Text::translate('The validity date has passed. Edit the quote and choose a new date before sending it.'));
     }
 
+    /**
+     * For the client, on the public page.
+     */
+    public static function notAcceptable(): self
+    {
+        return new self(Text::translate('This quote can no longer be accepted.'));
+    }
+
+    /**
+     * For the client, on the public page.
+     */
+    public static function expiredForClient(): self
+    {
+        return new self(Text::translate('This quote has expired. Ask for a new one.'));
+    }
+
     public static function notCancellable(): self
     {
         return new self(Text::translate('This quote can no longer be cancelled.'));
