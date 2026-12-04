@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\PaymentKind;
+use App\Enums\PaymentMethod;
 use App\Enums\QuoteEventType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -35,6 +37,21 @@ final class QuoteEvent extends Model
             'meta' => 'array',
             'created_at' => 'datetime',
         ];
+    }
+
+    /**
+     * For a line about a charge: which one, such as "Anticipo · Código QR".
+     */
+    public function detail(): ?string
+    {
+        $meta = $this->meta ?? [];
+
+        $kind = PaymentKind::tryFrom(is_string($meta['kind'] ?? null) ? $meta['kind'] : '');
+        $method = PaymentMethod::tryFrom(is_string($meta['method'] ?? null) ? $meta['method'] : '');
+
+        $parts = array_filter([$kind?->label(), $method?->label()]);
+
+        return $parts === [] ? null : implode(' · ', $parts);
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Data\QuoteData;
+use App\Enums\PaymentKind;
 use App\Enums\QuoteEventType;
 use App\Enums\QuoteStatus;
 use App\Support\LocalTime;
@@ -100,9 +101,72 @@ final class Quote extends Model
         return $this->hasMany(QuoteEvent::class)->orderBy('id');
     }
 
-    public function record(QuoteEventType $type): QuoteEvent
+    /**
+     * The charges asked for this quote, oldest first.
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
     {
-        return $this->events()->create(['type' => $type]);
+        return $this->hasMany(Payment::class)->orderBy('id');
+    }
+
+    /**
+     * Adds a line to the timeline. $meta holds identifiers and codes only,
+     * never a phone, a name or anything Pey answered.
+     *
+     * @param  array<string, string>  $meta
+     */
+    public function record(QuoteEventType $type, array $meta = []): QuoteEvent
+    {
+        return $this->events()->create(['type' => $type, 'meta' => $meta === [] ? null : $meta]);
+    }
+
+    /**
+     * What the client can pay now: the deposit once they accepted, the
+     * balance once the worker asked for it. Otherwise nothing.
+     */
+    public function payableKind(): ?PaymentKind
+    {
+        $kind = match ($this->status) {
+            QuoteStatus::Accepted => PaymentKind::Deposit,
+            QuoteStatus::BalanceRequested => PaymentKind::Balance,
+            default => null,
+        };
+
+        return $kind !== null && $this->amountFor($kind) > 0 ? $kind : null;
+    }
+
+    public function amountFor(PaymentKind $kind): int
+    {
+        return $kind === PaymentKind::Deposit ? $this->deposit_centavos : $this->balance_centavos;
+    }
+
+    /**
+     * The next thing to happen is the client's: reading, accepting or
+     * paying. The worker's page asks again every few seconds meanwhile.
+     */
+    public function awaitsTheClient(): bool
+    {
+        return $this->status === QuoteStatus::Sent
+            || $this->status === QuoteStatus::Accepted
+            || $this->status === QuoteStatus::BalanceRequested;
+    }
+
+    /**
+     * Changes whenever something a page shows about the quote changes: its
+     * status, the client opening it, or what is happening to a charge. A
+     * page compares it with the one it was drawn with. It reveals nothing.
+     */
+    public function stateFingerprint(): string
+    {
+        $parts = [$this->status->value, (string) $this->viewed_at?->getTimestamp()];
+
+        foreach ($this->payments as $payment) {
+            $parts[] = $payment->ulid.':'.$payment->phase()->value;
+        }
+
+        return substr(hash('sha256', implode('|', $parts)), 0, 16);
     }
 
     /**
@@ -160,6 +224,22 @@ final class Quote extends Model
         ]);
 
         return 'https://wa.me/'.Phone::international($this->client_phone).'?text='.rawurlencode($message);
+    }
+
+    /**
+     * Opens WhatsApp on a chat with the client, to tell them the balance
+     * can be paid. It goes to the phone they accepted with.
+     */
+    public function balanceWhatsappUrl(): string
+    {
+        $message = Text::translate('Hi :name, the work for ":title" is done. The balance is :balance. Pay it with CoDi here: :url', [
+            'name' => $this->accepted_name ?? $this->client_name,
+            'title' => $this->title,
+            'balance' => Money::format($this->balance_centavos),
+            'url' => $this->publicUrl(),
+        ]);
+
+        return 'https://wa.me/'.Phone::international($this->accepted_phone ?? $this->client_phone).'?text='.rawurlencode($message);
     }
 
     public function maskedClientPhone(): string

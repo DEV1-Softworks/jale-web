@@ -27,6 +27,10 @@ return [
         'viewed' => 'Tu cliente la abrió',
         'accepted' => 'Tu cliente la aceptó',
         'cancelled' => 'Cancelaste la cotización',
+        'payment_requested' => 'Tu cliente pidió un cobro',
+        'payment_failed' => 'Un cobro no se pudo crear',
+        'payment_unconfirmed' => 'No se pudo confirmar si un cobro salió',
+        'balance_requested' => 'Pediste el saldo',
     ],
 
 ];
