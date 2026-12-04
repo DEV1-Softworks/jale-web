@@ -36,6 +36,10 @@
             <p class="mt-2">
                 Solo el trabajador al que le escribiste. Tu teléfono nunca aparece en páginas públicas ni en los correos que enviamos.
             </p>
+            <p class="mt-2">
+                Cuando pides pagar con una notificación de CoDi, tu teléfono y el monto se envían a Pey, el servicio con el que
+                ese trabajador cobra, para que tu banco te muestre el cobro. No se envían a nadie más.
+            </p>
         </section>
 
         <section>

@@ -47,6 +47,11 @@ final class QuotePolicy
         return $this->owns($user, $quote);
     }
 
+    public function requestBalance(User $user, Quote $quote): Response
+    {
+        return $this->owns($user, $quote);
+    }
+
     private function owns(User $user, Quote $quote): Response
     {
         return $quote->user_id === $user->id

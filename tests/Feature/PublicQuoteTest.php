@@ -43,14 +43,6 @@ function acceptance(array $overrides = []): array
     ];
 }
 
-/**
- * How many times an event is in the quote's timeline.
- */
-function timelineCount(Quote $quote, QuoteEventType $type): int
-{
-    return $quote->events()->where('type', $type)->count();
-}
-
 beforeEach(function (): void {
     $this->travelTo(Carbon::parse('2026-12-04 10:00:00', 'America/Mexico_City'));
 });
@@ -224,7 +216,11 @@ describe('accepting a quote', function (): void {
             ->assertSeeText('✓ Cotización aceptada')
             ->assertSeeText('La aceptó María López el 4 dic. 2026, 10:00.')
             ->assertSeeText('Teléfono para el cobro: 33 •••• ••78.')
-            ->assertSeeText('Siguiente paso: el anticipo de $750.00')
+            ->assertSeeText('Estado: Aceptada')
+            // Juan has not connected a Pey account, so there is nothing to tap yet.
+            ->assertSeeText('Paga el anticipo')
+            ->assertSeeText('$750.00')
+            ->assertSeeText('Juan Pérez todavía no puede recibir pagos con CoDi aquí. Avísale.')
             ->assertDontSee('<form', false)
             ->getContent();
 
@@ -414,6 +410,7 @@ describe('a form that waited too long', function (): void {
             ->and(session('error'))->toBe('La página caducó mientras la leías. Inténtalo de nuevo.');
     })->with([
         'accepting a quote' => ['/q/01jabcdefghjkmnpqrstvwxyz0/aceptar', '/q/01jabcdefghjkmnpqrstvwxyz0'],
+        'asking for a charge' => ['/q/01jabcdefghjkmnpqrstvwxyz0/pagos', '/q/01jabcdefghjkmnpqrstvwxyz0'],
         'asking for a quote' => ['/t/juan-plomero/solicitudes', '/t/juan-plomero'],
     ]);
 

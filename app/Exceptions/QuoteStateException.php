@@ -48,4 +48,14 @@ final class QuoteStateException extends DomainException
     {
         return new self(Text::translate('This quote can no longer be cancelled.'));
     }
+
+    public static function chargeInProgress(): self
+    {
+        return new self(Text::translate('Your client has a charge in progress. Wait until it is paid or it expires before cancelling.'));
+    }
+
+    public static function balanceNotRequestable(): self
+    {
+        return new self(Text::translate('You can ask for the balance once the deposit is paid.'));
+    }
 }

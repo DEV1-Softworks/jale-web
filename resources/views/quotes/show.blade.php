@@ -7,7 +7,16 @@
         </div>
     </x-slot>
 
-    <div class="py-6 sm:py-12">
+    {{-- While the next step is the client's, the page asks the server every
+         few seconds whether anything changed (resources/js/payment-status.js). --}}
+    <div
+        class="py-6 sm:py-12"
+        @if ($quote->awaitsTheClient())
+            x-data="paymentStatus"
+            data-url="{{ route('quotes.status', $quote) }}"
+            data-state="{{ $quote->stateFingerprint() }}"
+        @endif
+    >
         <div class="max-w-2xl mx-auto space-y-4 px-4 sm:px-6 lg:px-8">
             @if (session('status') === 'quote-saved')
                 <p role="status" class="rounded-md border border-green-700 bg-green-50 p-3 text-sm font-medium text-green-900">
@@ -55,6 +64,8 @@
                     @endunless
                 </section>
             @endif
+
+            @include('quotes.partials.payments')
 
             <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="cliente">
                 <h3 id="cliente" class="text-lg font-semibold text-gray-900">Cliente</h3>
@@ -129,7 +140,12 @@
                 <ol class="mt-3 space-y-2 text-sm">
                     @foreach ($quote->events as $event)
                         <li class="flex items-start justify-between gap-3">
-                            <span class="text-gray-800">{{ $event->type->label() }}</span>
+                            <span class="text-gray-800">
+                                {{ $event->type->label() }}
+                                @if ($event->detail())
+                                    <span class="block text-xs text-gray-600">{{ $event->detail() }}</span>
+                                @endif
+                            </span>
                             <time datetime="{{ $event->created_at?->toIso8601String() }}" class="shrink-0 text-xs text-gray-600">
                                 @if ($event->created_at)
                                     @localtime($event->created_at)

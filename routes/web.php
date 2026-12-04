@@ -9,9 +9,12 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PeyConnectionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicLeadController;
+use App\Http\Controllers\PublicPaymentController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\PublicQuoteController;
 use App\Http\Controllers\QuoteController;
+use App\Http\Controllers\QuoteStatusController;
+use App\Http\Controllers\RequestBalanceController;
 use App\Http\Controllers\SendQuoteController;
 use App\Http\Controllers\WorkerProfileController;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +48,17 @@ Route::post('/q/{publicQuote}/aceptar', [PublicQuoteController::class, 'accept']
     ->middleware('throttle:quote-accept')
     ->name('public-quote.accept');
 
+// The client asks to pay, choosing only the method. A repeated request gets
+// the charge that already exists.
+Route::post('/q/{publicQuote}/pagos', [PublicPaymentController::class, 'store'])
+    ->middleware('throttle:payment-request')
+    ->name('public-quote.payments.store');
+
+// What the page asks every 4 seconds while a charge is waiting.
+Route::get('/q/{publicQuote}/pago', [PublicPaymentController::class, 'status'])
+    ->middleware('throttle:payment-status')
+    ->name('public-quote.payment-status');
+
 Route::middleware('auth')->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
     Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
@@ -68,6 +82,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/quotes/{quote}', [QuoteController::class, 'update'])->name('quotes.update');
         Route::post('/quotes/{quote}/send', SendQuoteController::class)->name('quotes.send');
         Route::post('/quotes/{quote}/cancel', CancelQuoteController::class)->name('quotes.cancel');
+        Route::post('/quotes/{quote}/request-balance', RequestBalanceController::class)->name('quotes.request-balance');
+        Route::get('/quotes/{quote}/status', QuoteStatusController::class)->name('quotes.status');
 
         Route::get('/settings/pey', [PeyConnectionController::class, 'show'])->name('pey-connection.show');
         Route::post('/settings/pey', [PeyConnectionController::class, 'store'])

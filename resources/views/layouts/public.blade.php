@@ -15,8 +15,9 @@
 
         <x-head-icons />
 
-        {{-- Styles only: the pages a client opens need no JavaScript. --}}
-        @vite(['resources/css/app.css'])
+        {{-- Styles only: the pages a client opens need no JavaScript, except
+             a quote while a charge is waiting, for its countdown. --}}
+        @vite($scripts ? ['resources/css/app.css', 'resources/js/public.js'] : ['resources/css/app.css'])
     </head>
     <body class="font-sans text-gray-900 antialiased bg-gray-100">
         <div class="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 py-6">

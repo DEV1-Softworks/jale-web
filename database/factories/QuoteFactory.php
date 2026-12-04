@@ -65,6 +65,14 @@ final class QuoteFactory extends Factory
     }
 
     /**
+     * The deposit is paid and the worker asked for the rest.
+     */
+    public function balanceRequested(): static
+    {
+        return $this->state(fn (): array => ['status' => QuoteStatus::BalanceRequested, 'sent_at' => now(), ...self::acceptance()]);
+    }
+
+    /**
      * What the client typed on the public page.
      *
      * @return array<string, mixed>

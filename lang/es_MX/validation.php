@@ -194,6 +194,7 @@ return [
         'bio' => 'la descripción',
         'message' => 'el mensaje',
         'privacy' => 'el aviso de privacidad',
+        'method' => 'la forma de pago',
         'title' => 'el título',
         'client_name' => 'el nombre del cliente',
         'client_phone' => 'el teléfono del cliente',

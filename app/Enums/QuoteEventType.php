@@ -18,6 +18,18 @@ enum QuoteEventType: string
     case Accepted = 'accepted';
     case Cancelled = 'cancelled';
 
+    /** The client asked for a charge. */
+    case PaymentRequested = 'payment_requested';
+
+    /** Pey refused a charge, or it never left. */
+    case PaymentFailed = 'payment_failed';
+
+    /** A charge was sent and no answer came back. */
+    case PaymentUnconfirmed = 'payment_unconfirmed';
+
+    /** The worker asked for the balance. */
+    case BalanceRequested = 'balance_requested';
+
     public function label(): string
     {
         return Text::translate('quotes.event.'.$this->value);

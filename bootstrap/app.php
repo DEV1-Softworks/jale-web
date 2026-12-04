@@ -31,11 +31,11 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // A client reads a quote for a while and then taps the button: by
-        // then the form's token may have expired. Send them back to the
+        // A client reads a quote for a while and then taps a button (accept,
+        // pay): by then the form's token may have expired. Send them back to the
         // page, with a new token, instead of a "Page Expired" error.
         $exceptions->render(function (HttpException $e, Request $request) {
-            if ($e->getStatusCode() !== 419 || ! $request->is('q/*/aceptar', 't/*/solicitudes')) {
+            if ($e->getStatusCode() !== 419 || ! $request->is('q/*/aceptar', 'q/*/pagos', 't/*/solicitudes')) {
                 return null;
             }
 
