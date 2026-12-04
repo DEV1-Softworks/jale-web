@@ -43,14 +43,6 @@ function acceptance(array $overrides = []): array
     ];
 }
 
-/**
- * How many times an event is in the quote's timeline.
- */
-function timelineCount(Quote $quote, QuoteEventType $type): int
-{
-    return $quote->events()->where('type', $type)->count();
-}
-
 beforeEach(function (): void {
     $this->travelTo(Carbon::parse('2026-12-04 10:00:00', 'America/Mexico_City'));
 });

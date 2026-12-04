@@ -24,11 +24,8 @@ use Dev1\Pey\Testing\FakePeyClient;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Illuminate\Testing\TestResponse;
-use Monolog\Handler\TestHandler;
 
 const KEY_REJECTED = 'Pey no aceptó esa llave. Revisa que la copiaste completa e intenta de nuevo.';
 const NOTHING_SAVED = 'No pudimos comunicarnos con Pey para comprobar tu llave, así que no guardamos nada. Intenta de nuevo en unos minutos.';
@@ -76,47 +73,6 @@ function peyNetworkError(): Throwable
 function rawPeyConnection(User $worker): array
 {
     return (array) DB::table('pey_connections')->where('user_id', $worker->id)->first();
-}
-
-/**
- * Sends every log record, the Pey packages' included, to memory.
- */
-function captureLogs(): void
-{
-    config([
-        'logging.channels.captured' => ['driver' => 'monolog', 'handler' => TestHandler::class],
-        'logging.default' => 'captured',
-        'pey.log_channel' => 'captured',
-    ]);
-}
-
-/**
- * Everything written to the log, formatted as a log file would have it,
- * stack traces included.
- */
-function capturedLogs(): string
-{
-    $handler = Log::channel('captured')->getLogger()->getHandlers()[0];
-
-    return collect($handler->getRecords())->map(fn ($record): string => (string) $record->formatted)->implode("\n");
-}
-
-/**
- * Everything a browser or an operator could read after the given responses:
- * their bodies and headers, the whole session and the log.
- *
- * @param  list<TestResponse>  $responses
- */
-function everythingVisible(array $responses): string
-{
-    $visible = [serialize(session()->all()), capturedLogs()];
-
-    foreach ($responses as $response) {
-        $visible[] = (string) $response->headers;
-        $visible[] = (string) $response->getContent();
-    }
-
-    return implode("\n", $visible);
 }
 
 /**
