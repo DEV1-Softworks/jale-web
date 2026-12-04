@@ -22,6 +22,7 @@ RUN install-php-extensions \
         pcntl \
         pdo_pgsql \
         redis \
+        sockets \
         zip
 
 # curl is used by the health check.

@@ -60,7 +60,7 @@ Run Composer, Artisan and npm through `make sh`, so they use the container's PHP
 
 ### Without Docker
 
-With PHP 8.4 or later (extensions `fileinfo`, `intl`, `mbstring`, `pdo_sqlite`), Composer and Node 22:
+With PHP 8.4 or later (extensions `fileinfo`, `intl`, `mbstring`, `pdo_sqlite`, `sockets`), Composer and Node 22:
 
 ```bash
 composer install
@@ -70,6 +70,18 @@ composer check
 ```
 
 `composer check` runs Pint, Larastan and the tests on an in-memory SQLite database. PostgreSQL and Redis are only exercised in Docker and in CI.
+
+### Browser tests
+
+`tests/Browser` drives the pages in a real Chromium on a phone 360 px wide: a client accepting a quote, the quote editor, the menu and dialogs, the service worker and the offline page, and the height of every button and field. They are not part of `composer check` or `make test`, because they need a browser:
+
+```bash
+npm run build
+npx playwright install chromium   # once
+composer test:browser
+```
+
+CI runs them on every pull request, in the `browser` job. A failed test leaves a screenshot in `tests/Browser/Screenshots`.
 
 ## Deploying
 
