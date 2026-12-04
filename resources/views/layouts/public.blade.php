@@ -20,6 +20,8 @@
         @vite($scripts ? ['resources/css/app.css', 'resources/js/public.js'] : ['resources/css/app.css'])
     </head>
     <body class="font-sans text-gray-900 antialiased bg-gray-100">
+        <x-fake-mode-notice />
+
         <div class="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 py-6">
             <main class="flex-1">
                 {{ $slot }}
