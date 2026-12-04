@@ -2,7 +2,7 @@
     <article class="space-y-5 rounded-lg bg-white p-5 text-sm text-gray-700 shadow-sm">
         <header>
             <h1 class="text-2xl font-semibold text-gray-900">Aviso de privacidad</h1>
-            <p class="mt-1 text-gray-600">Última actualización: 3 de diciembre de 2026.</p>
+            <p class="mt-1 text-gray-600">Última actualización: 4 de diciembre de 2026.</p>
         </header>
 
         <p>
@@ -15,6 +15,7 @@
             <ul class="mt-2 list-disc space-y-1 ps-5">
                 <li>Si pides una cotización: tu nombre, tu teléfono y el mensaje que escribes.</li>
                 <li>Si aceptas una cotización: el nombre y el teléfono que escribes al aceptarla, para que el trabajador pueda enviarte el cobro con CoDi.</li>
+                <li>De cada pago: el monto, la fecha, la forma de pago y el número de transacción de Pey. No guardamos la cuenta bancaria de quien paga.</li>
                 <li>Si eres trabajador y creas una cuenta: tu nombre, correo, teléfono, oficio, zona y la descripción que escribas.</li>
                 <li>Si eres trabajador y conectas tu cuenta de Pey: tu llave de Pey, tu clave de avisos y la CLABE de la cuenta donde recibes tus cobros. Las guardamos cifradas y, una vez guardadas, solo mostramos sus últimos 4 caracteres.</li>
             </ul>
@@ -43,6 +44,18 @@
             <p class="mt-2">
                 El recibo de una cotización aceptada muestra tu nombre, lo acordado y los pagos, sin tu teléfono.
                 Lo ve quien tenga su enlace: tú, el trabajador y las personas a quienes ustedes se lo compartan.
+            </p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-semibold text-gray-900">Cuánto tiempo los guardamos</h2>
+            <p class="mt-2">
+                Mientras el trabajador conserve su cuenta en Jale, o hasta que nos pidas borrarlos. Cuando un trabajador
+                elimina su cuenta, se borran también sus cotizaciones, sus solicitudes y sus cobros.
+            </p>
+            <p class="mt-2">
+                Las copias de seguridad se borran solas a los pocos días. Pey y tu banco guardan sus propios registros
+                de cada pago: esos no los podemos borrar nosotros.
             </p>
         </section>
 
