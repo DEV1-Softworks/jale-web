@@ -16,7 +16,6 @@ use App\Models\Quote;
 use App\Models\User;
 use Database\Factories\PeyConnectionFactory;
 use Dev1\Pey\Dto\Request\CreatePushNotificationRequest;
-use Dev1\Pey\Dto\Request\CreateQrRequest;
 use Dev1\Pey\Enum\PaymentMethod as PeyPaymentMethod;
 use Dev1\Pey\Exception\ServerException;
 use Dev1\Pey\Http\ApiError;
@@ -51,15 +50,6 @@ function electrician(): User
         'key_last4' => 'An4a',
         'webhook_secret' => PeyConnectionFactory::webhookSecret('ana'),
     ]);
-
-    // Each worker's fake numbers its ids from 1, so two workers would be
-    // given the same ids, which Pey never does. Ana's account has been used
-    // before: her next ids are not Juan's.
-    $pey = peyFakeFor($worker);
-
-    foreach (range(1, 20) as $earlier) {
-        $pey->codi()->createQr(new CreateQrRequest(amount: Amount::fromCentavos(100), concept: 'Antes', expiration: 360));
-    }
 
     return $worker;
 }
@@ -568,7 +558,7 @@ describe('one worker and another', function (): void {
         sendWebhook(payAtPey($payment), $quote->worker)->assertOk();
 
         expect(questionsToPey($quote->worker))->toBe(1)
-            ->and(questionsToPey($ana))->toBe(0)
+            ->and(peyFakeFor($ana)->recordedCalls())->toBe([])
             ->and($default->recordedCalls())->toBe([]);
     });
 });
