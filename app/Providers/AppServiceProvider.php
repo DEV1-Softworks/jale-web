@@ -41,5 +41,17 @@ final class AppServiceProvider extends ServiceProvider
         RateLimiter::for('public-pages', static fn (Request $request): Limit => Limit::perMinute(60)->by($request->ip() ?? 'unknown'));
 
         RateLimiter::for('registration', static fn (Request $request): Limit => Limit::perHour(10)->by($request->ip() ?? 'unknown'));
+
+        // The lead form writes to the database and sends an email: a few a
+        // minute to one worker, and a ceiling per hour across all of them.
+        RateLimiter::for('leads', static function (Request $request): array {
+            $ip = $request->ip() ?? 'unknown';
+            $slug = $request->route('worker');
+
+            return [
+                Limit::perMinute(3)->by('leads:worker:'.$ip.'|'.(is_string($slug) ? $slug : '')),
+                Limit::perHour(20)->by('leads:all:'.$ip),
+            ];
+        });
     }
 }

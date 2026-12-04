@@ -11,6 +11,7 @@ it('shows a worker to anyone with the link', function (): void {
         ->assertSee('Plomería')
         ->assertSee('Iztapalapa, CDMX')
         ->assertSee('Fugas, instalaciones y boilers.')
+        ->assertSee('Pedir cotización')
         ->assertSee(route('privacy'));
 });
 

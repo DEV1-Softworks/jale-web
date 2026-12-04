@@ -35,7 +35,7 @@ it('keeps a worker who has not onboarded out of the app', function (string $uri)
     $this->actingAs(User::factory()->notOnboarded()->create())
         ->get($uri)
         ->assertRedirect('/onboarding');
-})->with(['/dashboard']);
+})->with(['/dashboard', '/leads']);
 
 it('sends a guest to sign in', function (string $method, string $uri): void {
     $this->{$method}($uri)->assertRedirect('/login');

@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LeadController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicLeadController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\WorkerProfileController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +23,10 @@ Route::get('/t/{worker:slug}', [PublicProfileController::class, 'show'])
     ->middleware('throttle:public-pages')
     ->name('public-profile.show');
 
+Route::post('/t/{worker:slug}/solicitudes', [PublicLeadController::class, 'store'])
+    ->middleware('throttle:leads')
+    ->name('public-profile.leads.store');
+
 Route::middleware('auth')->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
     Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
@@ -32,6 +38,9 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('onboarded')->group(function () {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+        Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
+        Route::get('/leads/{lead}', [LeadController::class, 'show'])->name('leads.show');
     });
 });
 

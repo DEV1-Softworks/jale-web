@@ -49,6 +49,26 @@
                     Compartir por WhatsApp
                 </a>
             </section>
+
+            <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="solicitudes">
+                <h3 id="solicitudes" class="text-lg font-semibold text-gray-900">Solicitudes</h3>
+
+                <p class="mt-1 text-sm text-gray-600">
+                    @if ($leadCount === 0)
+                        Todavía nadie te ha pedido una cotización.
+                    @elseif ($leadCount === 1)
+                        Tienes 1 solicitud.
+                    @else
+                        Tienes {{ $leadCount }} solicitudes.
+                    @endif
+                </p>
+
+                @if ($leadCount > 0)
+                    <a href="{{ route('leads.index') }}" class="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-3 text-base font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto sm:inline-flex">
+                        Ver solicitudes
+                    </a>
+                @endif
+            </section>
         </div>
     </div>
 </x-app-layout>
