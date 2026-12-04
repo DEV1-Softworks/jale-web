@@ -30,6 +30,9 @@ return [
         'payment_requested' => 'Tu cliente pidió un cobro',
         'payment_failed' => 'Un cobro no se pudo crear',
         'payment_unconfirmed' => 'No se pudo confirmar si un cobro salió',
+        'payment_paid' => 'Tu cliente pagó',
+        'payment_amount_mismatch' => 'Llegó un pago con otro monto',
+        'payment_unexpected' => 'Llegó un pago que no se esperaba',
         'balance_requested' => 'Pediste el saldo',
     ],
 

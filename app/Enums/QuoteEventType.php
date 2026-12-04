@@ -27,6 +27,15 @@ enum QuoteEventType: string
     /** A charge was sent and no answer came back. */
     case PaymentUnconfirmed = 'payment_unconfirmed';
 
+    /** Pey confirmed a charge as paid, and the quote moved on. */
+    case PaymentPaid = 'payment_paid';
+
+    /** Pey reports a payment of another amount. The quote did not move. */
+    case PaymentAmountMismatch = 'payment_amount_mismatch';
+
+    /** A payment arrived that the quote was not waiting for. */
+    case PaymentUnexpected = 'payment_unexpected';
+
     /** The worker asked for the balance. */
     case BalanceRequested = 'balance_requested';
 
