@@ -187,6 +187,13 @@ return [
         'password' => 'la contraseña',
         'password_confirmation' => 'la confirmación de la contraseña',
         'current_password' => 'la contraseña actual',
+        'phone' => 'el teléfono',
+        'trade' => 'el oficio',
+        'zone' => 'la zona',
+        'slug' => 'el enlace',
+        'bio' => 'la descripción',
+        'message' => 'el mensaje',
+        'privacy' => 'el aviso de privacidad',
     ],
 
 ];

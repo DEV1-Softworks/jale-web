@@ -10,7 +10,13 @@ Built for Hackatón México 2026 with Laravel 13, Blade, Alpine.js and Tailwind 
 
 ## Status
 
-Work in progress. The scaffold is in place: authentication for workers, the Mexican Spanish locale, money helpers, the Docker environment and CI. Quotes, payments and receipts come next.
+Work in progress. What works today:
+
+- A worker registers, verifies their email and fills in their trade, zone, phone and public link.
+- Each worker has a public page at `/t/{slug}` where anyone can ask for a quote. The worker gets an email and sees the request in the app.
+- Security headers with a Content Security Policy, rate limits on the public pages, and a privacy notice at `/privacidad`.
+
+Quotes, payments and receipts come next.
 
 ## Quick start
 

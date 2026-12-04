@@ -31,7 +31,7 @@ it('loads no third-party fonts or scripts', function (string $uri): void {
     expect($html)->not->toContain('fonts.bunny.net')
         ->not->toContain('fonts.googleapis.com')
         ->not->toContain('cdn.');
-})->with(['/', '/login', '/register']);
+})->with(['/', '/login', '/register', '/privacidad']);
 
 it('answers the health check', function (): void {
     $this->get('/up')->assertOk();
