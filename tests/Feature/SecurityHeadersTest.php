@@ -57,7 +57,7 @@ it('renders no inline script, style or event handler the policy would block', fu
         ->not->toMatch('/<style\b/i')
         ->not->toMatch('/<script(?![^>]*\ssrc=)[^>]*>/i')
         ->not->toContain('javascript:');
-})->with(['/', '/dashboard', '/profile', '/leads', '/quotes', '/quotes/create']);
+})->with(['/', '/dashboard', '/profile', '/leads', '/quotes', '/quotes/create', '/settings/pey']);
 
 it('renders no inline code on the pages a guest sees', function (string $uri): void {
     $html = $this->get($uri)->assertOk()->getContent();

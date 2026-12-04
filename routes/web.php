@@ -6,6 +6,7 @@ use App\Http\Controllers\CancelQuoteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\PeyConnectionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicLeadController;
 use App\Http\Controllers\PublicProfileController;
@@ -53,6 +54,14 @@ Route::middleware('auth')->group(function () {
         Route::put('/quotes/{quote}', [QuoteController::class, 'update'])->name('quotes.update');
         Route::post('/quotes/{quote}/send', SendQuoteController::class)->name('quotes.send');
         Route::post('/quotes/{quote}/cancel', CancelQuoteController::class)->name('quotes.cancel');
+
+        Route::get('/settings/pey', [PeyConnectionController::class, 'show'])->name('pey-connection.show');
+        Route::post('/settings/pey', [PeyConnectionController::class, 'store'])
+            ->middleware('throttle:pey-connection')
+            ->name('pey-connection.store');
+        Route::post('/settings/pey/verify', [PeyConnectionController::class, 'verify'])
+            ->middleware('throttle:pey-connection')
+            ->name('pey-connection.verify');
     });
 });
 

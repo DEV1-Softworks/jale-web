@@ -34,6 +34,19 @@
                 </div>
             @endunless
 
+            @unless ($canCharge)
+                <div class="rounded-md border border-amber-700 bg-amber-50 p-4 text-sm text-amber-900">
+                    <p class="font-semibold">{{ $peyRejected ? 'Pey ya no acepta tu llave' : 'Falta conectar tu cuenta de Pey' }}</p>
+                    <p class="mt-1">
+                        Tus clientes pueden ver tus cotizaciones, pero no pagarte con CoDi hasta que la conectes.
+                    </p>
+
+                    <a href="{{ route('pey-connection.show') }}" class="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-md border border-amber-800 bg-white px-4 py-3 text-base font-semibold text-amber-900 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto sm:inline-flex">
+                        Conectar mi cuenta de Pey
+                    </a>
+                </div>
+            @endunless
+
             <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="cotizaciones">
                 <h3 id="cotizaciones" class="text-lg font-semibold text-gray-900">Cotizaciones</h3>
 
