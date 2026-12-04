@@ -14,9 +14,10 @@ Work in progress. What works today:
 
 - A worker registers, verifies their email and fills in their trade, zone, phone and public link.
 - Each worker has a public page at `/t/{slug}` where anyone can ask for a quote. The worker gets an email and sees the request in the app.
+- A worker builds a quote with labor and materials, a deposit percentage and a validity date, and sends its link by WhatsApp. Totals are computed on the server in centavos.
 - Security headers with a Content Security Policy, rate limits on the public pages, and a privacy notice at `/privacidad`.
 
-Quotes, payments and receipts come next.
+The page where the client accepts the quote, payments and receipts come next.
 
 ## Quick start
 
