@@ -33,4 +33,8 @@
             Llamar
         </a>
     </div>
+
+    <a href="{{ route('quotes.create', ['lead' => $lead->ulid]) }}" class="mt-3 flex min-h-[44px] items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+        Hacerle una cotización
+    </a>
 </article>

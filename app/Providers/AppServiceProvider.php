@@ -29,6 +29,10 @@ final class AppServiceProvider extends ServiceProvider
         // central Mexico, escaped.
         Blade::directive('localtime', static fn (string $expression): string => '<?php echo e(\\'.LocalTime::class.'::format('.$expression.')); ?>');
 
+        // @localdate($date) prints a calendar date, such as a quote's
+        // validity, escaped.
+        Blade::directive('localdate', static fn (string $expression): string => '<?php echo e(\\'.LocalTime::class.'::formatDate('.$expression.')); ?>');
+
         $this->configureRateLimits();
     }
 
