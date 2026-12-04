@@ -42,4 +42,5 @@ it('has no control shorter than 44 px on a page of the worker\'s app', function 
     'a draft being edited' => [fn ($worker): string => '/quotes/'.Quote::factory()->for($worker, 'worker')->create()->token.'/edit'],
     'requests' => [fn (): string => '/leads'],
     'profile' => [fn (): string => '/profile'],
+    'charges with CoDi' => [fn (): string => '/settings/pey'],
 ]);

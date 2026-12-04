@@ -145,3 +145,14 @@ it('opens the account menu on a wide screen and closes it on a click outside', f
         ->assertNoJavaScriptErrors()
         ->assertNoConsoleLogs();
 });
+
+it('shows the page to connect a Pey account without a script error, and never submits a key here', function (): void {
+    $page = $this->actingAs(plumber())->visit('/settings/pey')->on()->galaxyS22();
+
+    $page->assertSee('Cobros con CoDi')
+        ->assertAttribute('[name="api_key"]', 'type', 'password')
+        ->assertAttribute('[name="webhook_secret"]', 'type', 'password')
+        ->assertScript(FITS_THE_SCREEN)
+        ->assertNoJavaScriptErrors()
+        ->assertNoConsoleLogs();
+});
