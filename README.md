@@ -6,24 +6,52 @@ A worker builds a quote on their phone and sends the link by WhatsApp. The clien
 
 > **Jale is not a marketplace, and money never goes through it.** Each worker connects their own [Pey](https://pey.mx) account, so every charge lands directly in that worker's account. Jale is an independent project: it is not an official Pey or Banco de México product.
 
-Built for Hackatón México 2026 with Laravel 13, Blade, Alpine.js and Tailwind CSS, on [`dev1/pey-laravel`](https://github.com/DEV1-Softworks/pey-laravel) and [`dev1/pey-php-sdk`](https://github.com/DEV1-Softworks/pey-php-sdk).
+Built for Hackatón México 2026 with Laravel 13, Blade, Alpine.js and Tailwind CSS, on two packages of our own: [`dev1/pey-laravel`](https://github.com/DEV1-Softworks/pey-laravel) and [`dev1/pey-php-sdk`](https://github.com/DEV1-Softworks/pey-php-sdk).
 
-## Status
+## The problem
 
-Work in progress. What works today:
+A plumber or a mechanic who works on their own usually quotes by voice or in a WhatsApp message, and asks for a deposit in cash or by bank transfer before buying materials.
 
-- A worker registers, verifies their email and fills in their trade, zone, phone and public link.
-- Each worker has a public page at `/t/{slug}` where anyone can ask for a quote. The worker gets an email and sees the request in the app.
-- A worker builds a quote with labor and materials, a deposit percentage and a validity date, and sends its link by WhatsApp. Totals are computed on the server in centavos.
-- The client opens the link at `/q/{token}` with no account, sees the quote and accepts it with their name, phone and consent. The worker sees when it was opened and accepted. An unknown token, or a quote that was never sent, answers 404.
-- Once a quote is accepted, both sides have a receipt at `/r/{token}`: the agreement, the payments with their Pey transaction ids, and what is left to pay. It has its own token, shows no phone number and gives no way to act on the quote, so it can be passed on. The worker can send it by WhatsApp.
-- A worker connects their own Pey account in "Cobros con CoDi": API key, webhook secret and CLABE. The key is tried on a read-only call to Pey before anything is stored; the three values are encrypted in the database and never shown again, only their last 4 characters. There is no platform account: `PEY_API_KEY` is not used and `PEY_ALLOWED_CLABES` stays empty.
-- Once a quote is accepted, the client asks for the deposit on the same page: a CoDi notification on their phone, a QR code or a payment link. The charge is created with that worker's own Pey key, once: a repeated request gets the charge that already exists, and a request with no answer from Pey is never sent again. The page counts down the time to pay and refreshes itself. When the work is done the worker asks for the balance, which the client pays the same way.
-- Pey tells each worker's own address, `/webhooks/pey/{worker}`, when a charge is paid. The signature is checked with that worker's secret before the body is read, and each webhook is handled once. The webhook is never proof: Jale asks Pey's API for the transaction with that worker's key, and marks the charge paid only when Pey says it is paid, it is the transaction of that charge, and the amount without tip matches to the centavo. Then the quote moves on, the timeline records it, and the worker gets an email and a badge in the app. Another amount is flagged for the worker and never moves the quote.
-- Every minute the scheduler checks with Pey the charges that are about to expire or already have (`php artisan jale:reconcile-payments`), with each worker's own key and only by reading. A payment whose webhook never arrived is found and confirmed the same way as one that did. A charge nobody paid becomes "vencido" a minute after its time, once Pey has answered that nobody paid it; while Pey cannot be asked it stays pending. A charge Pey never answered for is looked for among the worker's latest transactions by the reference it was sent with, and it expires after about ten minutes if it is not there: only then can the client ask for another. A payment that Pey reports after a charge expired still counts.
-- With `PEY_MODE=fake` the whole app runs without Pey and without money: see "Try the whole flow without Pey" below.
-- A worker can install Jale on their phone from the browser. Without a connection it shows a page that says so; it never keeps a quote, a payment status or a signed-in page on the phone.
-- Security headers with a Content Security Policy that allows no inline code and no `eval`, rate limits on the public pages, and a privacy notice at `/privacidad`.
+- The quote is a chat message. Nobody can tell later what was agreed, or for how much.
+- For a transfer, the worker dictates an 18-digit CLABE, the client types it into their bank's app, and the worker waits for a screenshot to believe it.
+- Cash means that somebody has to travel before the work can start.
+- Neither side keeps a receipt.
+
+CoDi, Banco de México's payment scheme, solves the payment itself: the client approves a charge in their own bank's app, with no card and no account number to type, and the money arrives in seconds. But a worker cannot create a CoDi charge from a chat. Jale puts the quote, the charge and the receipt behind one link.
+
+## How it works
+
+| 1. The worker writes the quote | 2. The client opens the link | 3. The client pays the deposit |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/jale-1-worker-quote.png" width="220" alt="The quote editor on a phone: client, items, deposit percentage and totals"> | <img src="docs/screenshots/jale-2-client-quote.png" width="220" alt="The quote as the client sees it, with the form to accept it"> | <img src="docs/screenshots/jale-3-paying.png" width="220" alt="The accepted quote with a CoDi charge waiting and a countdown"> |
+
+| 4. The deposit is confirmed | 5. Both keep the receipt | 6. The worker sees every step |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/jale-4-deposit-paid.png" width="220" alt="The client's page after the deposit was paid"> | <img src="docs/screenshots/jale-5-receipt.png" width="220" alt="The receipt with both payments and their Pey transaction ids"> | <img src="docs/screenshots/jale-6-worker-timeline.png" width="220" alt="The worker's view of a paid quote, with its timeline"> |
+
+The screenshots were taken on a screen 360 px wide in fake mode, which is why each one carries the yellow "Modo de prueba" notice.
+
+1. **The worker writes a quote** with labor and materials, a deposit percentage and a validity date, and taps "Enviar por WhatsApp". The server computes every total in centavos.
+2. **The client opens the link.** They have no account and install nothing. They see what is included and what it costs, and accept with their name and phone.
+3. **The client pays the deposit with CoDi**: a notification on their phone, a QR code, or a payment link as a fallback. The page counts down the time to pay and refreshes itself.
+4. **Jale confirms the payment with Pey** and the quote moves to "Anticipo pagado". The worker gets an email and a badge in the app.
+5. **Both keep a receipt** at its own link, with the agreement, the payments and their Pey transaction ids. It shows no phone number, so it can be passed on.
+6. **The worker sees every step** on the quote's timeline. When the work is done they ask for the balance, and the client pays it the same way from the same link.
+
+A worker also gets a public page, `/t/{slug}`, where anyone can ask them for a quote.
+
+## How CoDi and Pey are used
+
+[Pey](https://pey.mx) is the service that creates the CoDi charges. Jale talks to its API through our two packages.
+
+- **Each worker connects their own Pey account**, with their API key, webhook secret and CLABE. The three are encrypted in the database and never shown again. Jale has no Pey account of its own, takes no commission and pays nobody out.
+- **A charge is created with that worker's key**, so the money goes from the client's bank to the worker's bank. Jale only asks for the charge and later reads its status.
+- **Three ways to pay**: a CoDi notification sent to the client's phone, a CoDi QR code to scan with a bank's app, and a Pey payment link.
+- **Each charge is sent once.** Pey has no sandbox and no idempotency keys, so a repeated request would be a second charge. A request that gets no answer is never sent again: Jale asks Pey what happened instead.
+- **A webhook is never proof of payment.** Pey calls each worker's own address when a charge is paid. Jale verifies the signature with that worker's secret and then asks Pey's API for the transaction. The charge counts as paid only when Pey says it is paid, it is the transaction of that charge, and the amount matches to the centavo.
+- **Lost webhooks are recovered.** Every minute, Jale checks with Pey the charges that are about to expire, and expires the ones nobody paid.
+
+[docs/architecture.md](docs/architecture.md) describes all of this in detail.
 
 ## Quick start
 
@@ -106,6 +134,26 @@ CI runs them on every pull request, in the `browser` job. A failed test leaves a
 ## Deploying
 
 Production is one server with Docker Compose and automatic HTTPS: `make deploy DEPLOY_HOST=user@server`. [docs/deploy.md](docs/deploy.md) covers the first deploy, the `.env` file, backups and restoring one.
+
+## Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | How the application is put together, and the life of a quote and of a charge. |
+| [docs/security.md](docs/security.md) | What is protected, how, which tests check it, and the known limits. |
+| [docs/components.md](docs/components.md) | Our own Pey packages and every third-party component, with versions and licences. |
+| [docs/deploy.md](docs/deploy.md) | Production: the first deploy, the `.env` file, backups and restoring one. |
+| `/privacidad` | The privacy notice, in the app: what is stored, what for, and how to ask for deletion. |
+
+## Status
+
+The whole flow works in fake mode, from a new quote to a receipt paid in full, and CI proves `make up && make test` from a clean checkout on every pull request.
+
+Still to do before `v0.1.0`:
+
+- Jale is not deployed yet. The production image and stack run in CI, but the first deploy to a real server has not happened.
+- No real CoDi payment has been made yet. Everything is tested against the Pey packages' fake, because every request to the real Pey moves money.
+- A worker cannot yet act on a payment of the wrong amount from the app. It is flagged and never counts as paid.
 
 ## Money
 
