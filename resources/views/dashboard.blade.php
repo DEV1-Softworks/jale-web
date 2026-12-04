@@ -73,6 +73,25 @@
                 </div>
             </section>
 
+            {{-- Shown only when the browser offers to install the app. --}}
+            <section x-data="installPrompt" x-show="available" x-cloak class="rounded-lg border border-indigo-700 bg-indigo-50 p-5" aria-labelledby="instalar">
+                <h3 id="instalar" class="text-lg font-semibold text-gray-900">Instala Jale en tu celular</h3>
+
+                <p class="mt-1 text-sm text-gray-700">
+                    Ábrela desde tu pantalla de inicio, como cualquier otra app. Casi no ocupa espacio.
+                </p>
+
+                <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+                    <button type="button" x-on:click="install()" class="flex min-h-[44px] w-full items-center justify-center rounded-md bg-gray-800 px-4 py-3 text-base font-semibold text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto">
+                        Instalar
+                    </button>
+
+                    <button type="button" x-on:click="dismiss()" class="flex min-h-[44px] w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-3 text-base font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto">
+                        Ahora no
+                    </button>
+                </div>
+            </section>
+
             <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="pagina-publica">
                 <h3 id="pagina-publica" class="text-lg font-semibold text-gray-900">Tu página pública</h3>
 

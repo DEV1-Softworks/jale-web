@@ -17,7 +17,8 @@ Work in progress. What works today:
 - A worker builds a quote with labor and materials, a deposit percentage and a validity date, and sends its link by WhatsApp. Totals are computed on the server in centavos.
 - The client opens the link at `/q/{token}` with no account, sees the quote and accepts it with their name, phone and consent. The worker sees when it was opened and accepted. An unknown token, or a quote that was never sent, answers 404.
 - A worker connects their own Pey account in "Cobros con CoDi": API key, webhook secret and CLABE. The key is tried on a read-only call to Pey before anything is stored; the three values are encrypted in the database and never shown again, only their last 4 characters. There is no platform account: `PEY_API_KEY` is not used and `PEY_ALLOWED_CLABES` stays empty.
-- Security headers with a Content Security Policy, rate limits on the public pages, and a privacy notice at `/privacidad`.
+- A worker can install Jale on their phone from the browser. Without a connection it shows a page that says so; it never keeps a quote, a payment status or a signed-in page on the phone.
+- Security headers with a Content Security Policy that allows no inline code and no `eval`, rate limits on the public pages, and a privacy notice at `/privacidad`.
 
 Payments, the webhook endpoint and receipts come next.
 

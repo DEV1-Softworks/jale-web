@@ -13,6 +13,8 @@
             <meta name="robots" content="noindex, nofollow">
         @endif
 
+        <x-head-icons />
+
         {{-- Styles only: the pages a client opens need no JavaScript. --}}
         @vite(['resources/css/app.css'])
     </head>
