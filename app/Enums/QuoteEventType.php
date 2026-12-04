@@ -36,6 +36,9 @@ enum QuoteEventType: string
     /** A payment arrived that the quote was not waiting for. */
     case PaymentUnexpected = 'payment_unexpected';
 
+    /** A charge's time passed and Pey confirmed that nobody paid it. */
+    case PaymentExpired = 'payment_expired';
+
     /** The worker asked for the balance. */
     case BalanceRequested = 'balance_requested';
 
