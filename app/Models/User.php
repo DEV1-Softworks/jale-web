@@ -96,7 +96,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function peyWebhookUrl(): string
     {
-        return url('/webhooks/pey/'.$this->ulid);
+        return route('pey.tenant-webhooks', ['tenant' => $this->ulid]);
     }
 
     /**

@@ -114,6 +114,15 @@ final class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Pey calls from a few addresses for every worker, so the limit is
+        // per address and worker: far more than one worker's payments, and
+        // a ceiling for anyone trying addresses or signatures.
+        RateLimiter::for('pey-webhooks', static function (Request $request): Limit {
+            $worker = $request->route('tenant');
+
+            return Limit::perMinute(120)->by('pey-webhooks:'.($request->ip() ?? 'unknown').'|'.(is_string($worker) ? $worker : ''));
+        });
+
         // A page asks every 4 seconds while a charge is waiting: 15 a
         // minute. Room for a second tab and for people behind one address.
         RateLimiter::for('payment-status', static fn (Request $request): Limit => Limit::perMinute(90)->by('payment-status:'.($request->ip() ?? 'unknown')));
