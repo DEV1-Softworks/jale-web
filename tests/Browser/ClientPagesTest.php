@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\QuoteStatus;
+use App\Models\Payment;
 use App\Models\Quote;
 
 // What a client sees after opening a link from WhatsApp, on a phone 360 px wide.
@@ -53,6 +54,7 @@ it('shows a client page that fits the screen, with no script and nothing to inst
 })->with([
     'the worker\'s public page' => [fn (): string => '/t/'.plumber()->slug],
     'a quote' => [fn (): string => '/q/'.Quote::factory()->for(plumber(), 'worker')->sent()->create()->token],
+    'a receipt' => [fn (): string => '/r/'.Quote::factory()->for(plumber(), 'worker')->accepted()->create()->receipt_token],
     'the privacy notice' => [fn (): string => '/privacidad'],
     'the offline page' => [fn (): string => '/offline'],
 ]);
@@ -66,4 +68,23 @@ it('shows our own page, styled, for a link that does not exist', function (): vo
         ->assertNoJavaScriptErrors()
         ->assertScript(FITS_THE_SCREEN)
         ->assertScript('getComputedStyle(document.querySelector("main a")).backgroundColor', 'rgb(31, 41, 55)');
+});
+
+it('takes the client from an accepted quote to its receipt, which fits a phone', function (): void {
+    $quote = Quote::factory()->for(plumber(), 'worker')->accepted()->create(['status' => QuoteStatus::DepositPaid]);
+    Payment::factory()->for($quote)->paid()->create();
+
+    $page = $this->visit('/q/'.$quote->token)->on()->galaxyS22();
+
+    $page->click('Ver recibo')
+        ->assertPathIs('/r/'.$quote->receipt_token)
+        ->assertSee('Recibo · Folio')
+        ->assertSee('✓ Anticipo pagado')
+        ->assertSee('Transacción en Pey:')
+        ->assertNoJavaScriptErrors()
+        ->assertNoConsoleLogs()
+        ->assertScript(FITS_THE_SCREEN)
+        ->assertScript('document.querySelectorAll("script").length', 0);
+
+    expect($page->script(SHORT_CONTROLS))->toBe([]);
 });

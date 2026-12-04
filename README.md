@@ -16,13 +16,14 @@ Work in progress. What works today:
 - Each worker has a public page at `/t/{slug}` where anyone can ask for a quote. The worker gets an email and sees the request in the app.
 - A worker builds a quote with labor and materials, a deposit percentage and a validity date, and sends its link by WhatsApp. Totals are computed on the server in centavos.
 - The client opens the link at `/q/{token}` with no account, sees the quote and accepts it with their name, phone and consent. The worker sees when it was opened and accepted. An unknown token, or a quote that was never sent, answers 404.
+- Once a quote is accepted, both sides have a receipt at `/r/{token}`: the agreement, the payments with their Pey transaction ids, and what is left to pay. It has its own token, shows no phone number and gives no way to act on the quote, so it can be passed on. The worker can send it by WhatsApp.
 - A worker connects their own Pey account in "Cobros con CoDi": API key, webhook secret and CLABE. The key is tried on a read-only call to Pey before anything is stored; the three values are encrypted in the database and never shown again, only their last 4 characters. There is no platform account: `PEY_API_KEY` is not used and `PEY_ALLOWED_CLABES` stays empty.
 - Once a quote is accepted, the client asks for the deposit on the same page: a CoDi notification on their phone, a QR code or a payment link. The charge is created with that worker's own Pey key, once: a repeated request gets the charge that already exists, and a request with no answer from Pey is never sent again. The page counts down the time to pay and refreshes itself. When the work is done the worker asks for the balance, which the client pays the same way.
 - Pey tells each worker's own address, `/webhooks/pey/{worker}`, when a charge is paid. The signature is checked with that worker's secret before the body is read, and each webhook is handled once. The webhook is never proof: Jale asks Pey's API for the transaction with that worker's key, and marks the charge paid only when Pey says it is paid, it is the transaction of that charge, and the amount without tip matches to the centavo. Then the quote moves on, the timeline records it, and the worker gets an email and a badge in the app. Another amount is flagged for the worker and never moves the quote.
 - A worker can install Jale on their phone from the browser. Without a connection it shows a page that says so; it never keeps a quote, a payment status or a signed-in page on the phone.
 - Security headers with a Content Security Policy that allows no inline code and no `eval`, rate limits on the public pages, and a privacy notice at `/privacidad`.
 
-Not yet: expiring charges that were never paid, re-checking with Pey when a webhook never arrives, receipts, and a fake mode to try the whole flow without Pey.
+Not yet: expiring charges that were never paid, re-checking with Pey when a webhook never arrives, and a fake mode to try the whole flow without Pey.
 
 ## Quick start
 
