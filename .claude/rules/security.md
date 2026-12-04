@@ -29,8 +29,10 @@ These rules are not negotiable. A change that cannot keep one of them stops and 
 ## 5. Personal data
 
 - Phone numbers are masked in logs and in any UI the viewer did not type themselves. Receipts never show a full phone number.
-- No full CLABE anywhere: not stored, not logged, not shown.
-- Store only what the charge needs: the client's name and phone. The privacy notice at `/privacidad` says so and explains how to ask for deletion.
+- A worker's own CLABE is stored in the database, on their `pey_connections` row, with the `encrypted` cast and `hidden` on the model. It never comes from `.env`, `config/` or any other setting: `PEY_ALLOWED_CLABES` stays empty.
+- That column is the only place a full CLABE exists. Logs, responses, queued jobs, events, exceptions and validation flashes carry at most `Clabe::mask()` from the SDK (the last 4 digits), and after saving the UI shows only the masked form. Add the field name to `dontFlash`.
+- Nobody else's CLABE is kept: the payer's CLABE that Pey returns with a transaction is never stored, logged or shown.
+- Store only what the charge needs: from a client, the name and phone; from a worker, the CLABE of the account that receives their charges. The privacy notice at `/privacidad` says so and explains how to ask for deletion.
 
 ## 6. HTTP
 

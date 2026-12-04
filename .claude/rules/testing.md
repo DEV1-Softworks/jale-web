@@ -20,6 +20,7 @@
 - Assert the count of calls to Pey: a double submit, a repeated job and a repeated webhook each produce **one** charge and **one** transition.
 - Cover the bad paths: wrong signature, replayed webhook, amount mismatch, a webhook for another worker's payment, a POST with an unknown outcome, an expired payment paid late.
 - Secret-leak tests: after the connect, charge and webhook flows, the API key and webhook secret are absent from the log, serialized jobs and events, responses and exception output.
+- The same tests cover the worker's CLABE: the full 18 digits are absent from all of those and from the database in plain text, and the settings page shows only the masked form.
 
 ## Style
 
