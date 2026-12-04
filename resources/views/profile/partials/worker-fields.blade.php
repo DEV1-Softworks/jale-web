@@ -2,7 +2,7 @@
      editing the profile. Expects $user, $trades and, optionally, $suggestedSlug. --}}
 <div>
     <x-input-label for="trade" value="¿A qué te dedicas?" />
-    <select id="trade" name="trade" required autocomplete="off" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+    <select id="trade" name="trade" required autocomplete="off" class="min-h-[44px] mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
         <option value="" disabled @selected(old('trade', $user->trade?->value) === null)>Elige tu oficio</option>
         @foreach ($trades as $trade)
             <option value="{{ $trade->value }}" @selected(old('trade', $user->trade?->value) === $trade->value)>{{ $trade->label() }}</option>

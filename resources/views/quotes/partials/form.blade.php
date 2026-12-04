@@ -44,13 +44,13 @@
         <div class="space-y-3 rounded-md border border-gray-300 p-3">
             <div>
                 <label :for="id(index, 'description')" class="block text-sm font-medium text-gray-700">Concepto</label>
-                <input type="text" :id="id(index, 'description')" :name="name(index, 'description')" x-model="item.description" required maxlength="160" autocomplete="off" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                <input type="text" :id="id(index, 'description')" :name="name(index, 'description')" x-model="item.description" required maxlength="160" autocomplete="off" class="min-h-[44px] mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                 <p x-show="error(index, 'description')" x-text="error(index, 'description')" class="mt-1 text-sm text-red-600"></p>
             </div>
 
             <div>
                 <label :for="id(index, 'kind')" class="block text-sm font-medium text-gray-700">Tipo</label>
-                <select :id="id(index, 'kind')" :name="name(index, 'kind')" x-model="item.kind" required autocomplete="off" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                <select :id="id(index, 'kind')" :name="name(index, 'kind')" x-model="item.kind" required autocomplete="off" class="min-h-[44px] mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                     @foreach ($kinds as $kind)
                         <option value="{{ $kind->value }}">{{ $kind->label() }}</option>
                     @endforeach
@@ -61,13 +61,13 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label :for="id(index, 'quantity')" class="block text-sm font-medium text-gray-700">Cantidad</label>
-                    <input type="text" inputmode="numeric" :id="id(index, 'quantity')" :name="name(index, 'quantity')" x-model="item.quantity" required autocomplete="off" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <input type="text" inputmode="numeric" :id="id(index, 'quantity')" :name="name(index, 'quantity')" x-model="item.quantity" required autocomplete="off" class="min-h-[44px] mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                     <p x-show="error(index, 'quantity')" x-text="error(index, 'quantity')" class="mt-1 text-sm text-red-600"></p>
                 </div>
 
                 <div>
                     <label :for="id(index, 'unit_price')" class="block text-sm font-medium text-gray-700">Precio c/u ($)</label>
-                    <input type="text" inputmode="decimal" :id="id(index, 'unit_price')" :name="name(index, 'unit_price')" x-model="item.unit_price" required autocomplete="off" placeholder="0.00" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <input type="text" inputmode="decimal" :id="id(index, 'unit_price')" :name="name(index, 'unit_price')" x-model="item.unit_price" required autocomplete="off" placeholder="0.00" class="min-h-[44px] mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                     <p x-show="error(index, 'unit_price')" x-text="error(index, 'unit_price')" class="mt-1 text-sm text-red-600"></p>
                 </div>
             </div>
