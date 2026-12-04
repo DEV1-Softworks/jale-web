@@ -71,11 +71,14 @@ final class Payment extends Model
             'failure' => PaymentFailure::class,
             'attempt' => 'integer',
             'amount_centavos' => 'integer',
+            'paid_centavos' => 'integer',
             'outcome_unknown' => 'boolean',
             'send_started_at' => 'datetime',
             'sent_at' => 'datetime',
             'expires_at' => 'datetime',
             'paid_at' => 'datetime',
+            'notified_at' => 'datetime',
+            'seen_at' => 'datetime',
         ];
     }
 
@@ -91,6 +94,14 @@ final class Payment extends Model
      * The key the Pey SDK locks this charge with, as a second guard against
      * sending it twice. One per row, so it is never used for another charge.
      */
+    /**
+     * Pey confirmed money on this charge: paid, or paid with another amount.
+     */
+    public function isSettled(): bool
+    {
+        return $this->status === PaymentStatus::Paid || $this->status === PaymentStatus::AmountMismatch;
+    }
+
     public function idempotencyKey(): string
     {
         return 'jale-payment-'.$this->ulid;

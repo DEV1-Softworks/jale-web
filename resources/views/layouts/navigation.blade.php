@@ -16,7 +16,7 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
                     <x-nav-link :href="route('quotes.index')" :active="request()->routeIs('quotes.*')">
-                        Cotizaciones
+                        Cotizaciones <x-new-payments-badge :count="$newPayments" class="ms-2" />
                     </x-nav-link>
                     <x-nav-link :href="route('leads.index')" :active="request()->routeIs('leads.*')">
                         Solicitudes
@@ -62,6 +62,9 @@
 
             <!-- Hamburger -->
             <div class="-me-2 flex items-center sm:hidden">
+                {{-- On a phone the menu is closed: the number shows next to its button. --}}
+                <x-new-payments-badge :count="$newPayments" data-new-payments />
+
                 <button type="button" @click="open = ! open" aria-label="Menú" :aria-expanded="open ? 'true' : 'false'" class="inline-flex items-center justify-center p-2.5 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 focus:text-gray-500 transition duration-150 ease-in-out">
                     <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                         <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -79,7 +82,7 @@
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('quotes.index')" :active="request()->routeIs('quotes.*')">
-                Cotizaciones
+                Cotizaciones <x-new-payments-badge :count="$newPayments" class="ms-2" />
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('leads.index')" :active="request()->routeIs('leads.*')">
                 Solicitudes

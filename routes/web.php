@@ -67,6 +67,16 @@ Route::get('/q/{publicQuote}/pago', [PublicPaymentController::class, 'status'])
     ->middleware('throttle:payment-status')
     ->name('public-quote.payment-status');
 
+// Pey calls this when a charge is paid: one address per worker,
+// /webhooks/pey/{worker ulid}. The bridge verifies the signature with that
+// worker's secret before anything reads the body, answers 404 for an unknown
+// worker and 400 for a bad signature, and handles each webhook-id once. It
+// is a call between servers: no session, no cookie and, by this route alone,
+// no CSRF token.
+Route::middleware('throttle:pey-webhooks')->group(function (): void {
+    Route::peyTenantWebhooks()->withoutMiddleware('web');
+});
+
 Route::middleware('auth')->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
     Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');

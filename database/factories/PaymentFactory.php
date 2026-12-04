@@ -108,11 +108,18 @@ final class PaymentFactory extends Factory
 
     public function paid(): static
     {
-        return $this->state(fn (): array => ['status' => PaymentStatus::Paid, 'paid_at' => now()]);
+        return $this->state(fn (array $attributes): array => [
+            'status' => PaymentStatus::Paid,
+            'paid_centavos' => $attributes['amount_centavos'],
+            'paid_at' => now(),
+        ]);
     }
 
+    /**
+     * Pey reports a payment of $700.00 on this charge.
+     */
     public function amountMismatch(): static
     {
-        return $this->state(['status' => PaymentStatus::AmountMismatch]);
+        return $this->state(['status' => PaymentStatus::AmountMismatch, 'paid_centavos' => 700_00]);
     }
 }

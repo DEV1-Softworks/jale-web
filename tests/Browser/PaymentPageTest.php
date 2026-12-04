@@ -147,8 +147,8 @@ it('refreshes by itself when the state changes, asks nothing while hidden, and t
     $page->script(tabHidden(true));
     $page->wait(4.6)->assertScript('window.questions', 1);
 
-    // What the confirmation with Pey will do, in another feature: the quote
-    // advances. The page notices as soon as it is in front again.
+    // What the confirmation with Pey does: the quote advances. The page
+    // notices as soon as it is in front again.
     $payment->forceFill(['status' => 'paid', 'paid_at' => now()])->save();
     $quote->forceFill(['status' => QuoteStatus::DepositPaid])->save();
 

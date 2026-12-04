@@ -129,6 +129,22 @@ final class Quote extends Model
      * What the client can pay now: the deposit once they accepted, the
      * balance once the worker asked for it. Otherwise nothing.
      */
+    /**
+     * Pey confirmed this charge when the quote was not waiting for it: the
+     * part was already paid by another charge, or the quote was closed.
+     * The timeline says so; the client may have paid twice.
+     */
+    public function paidUnexpectedly(Payment $payment): bool
+    {
+        return $this->events->contains(static function (QuoteEvent $event) use ($payment): bool {
+            $meta = $event->meta ?? [];
+
+            return $event->type === QuoteEventType::PaymentUnexpected
+                && ($meta['payment'] ?? null) === $payment->ulid
+                && ! isset($meta['transaction']);
+        });
+    }
+
     public function payableKind(): ?PaymentKind
     {
         $kind = match ($this->status) {
