@@ -187,15 +187,22 @@ const COMPUTER_BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/
 |
 */
 
+/**
+ * Waits until the page has loaded its stylesheet. A page that was just
+ * opened by a click can be read before it is styled, and then every button
+ * measures 21 px.
+ */
+const PAGE_LOADED = 'new Promise((resolve) => document.readyState === "complete" ? resolve() : window.addEventListener("load", resolve, { once: true }))';
+
 /** True when the page does not scroll sideways. */
-const FITS_THE_SCREEN = 'document.documentElement.scrollWidth <= document.documentElement.clientWidth';
+const FITS_THE_SCREEN = PAGE_LOADED.'.then(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)';
 
 /**
  * The visible controls shorter than 44 px, as text. A link inside a sentence
  * does not count, nor does a checkbox or a radio button whose label is tall
  * enough to tap.
  */
-const SHORT_CONTROLS = <<<'JS'
+const SHORT_CONTROLS = PAGE_LOADED.'.then(() => '.<<<'JS'
     [...document.querySelectorAll('a, button, input:not([type=hidden]), select, textarea')]
         .filter((element) => {
             const box = element.getBoundingClientRect();
@@ -217,4 +224,4 @@ const SHORT_CONTROLS = <<<'JS'
 
             return `${element.tagName.toLowerCase()} "${name.slice(0, 30)}" ${Math.round(element.getBoundingClientRect().height)}px`;
         })
-    JS;
+    JS.')';
