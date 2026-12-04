@@ -13,6 +13,27 @@
                 </p>
             @endif
 
+            @unless ($user->hasVerifiedEmail())
+                <div class="rounded-md border border-amber-700 bg-amber-50 p-4 text-sm text-amber-900">
+                    <p class="font-semibold">Falta verificar tu correo</p>
+                    <p class="mt-1">
+                        Te enviamos un enlace a {{ $user->email }}. Hasta que lo abras no podemos avisarte por correo cuando te pidan una cotización.
+                    </p>
+
+                    <form method="POST" action="{{ route('verification.send') }}" class="mt-2">
+                        @csrf
+
+                        <button type="submit" class="min-h-[44px] font-semibold underline">
+                            {{ __('Resend Verification Email') }}
+                        </button>
+                    </form>
+
+                    @if (session('status') === 'verification-link-sent')
+                        <p role="status" class="mt-1 font-medium">✓ {{ __('A new verification link has been sent to your email address.') }}</p>
+                    @endif
+                </div>
+            @endunless
+
             <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="pagina-publica">
                 <h3 id="pagina-publica" class="text-lg font-semibold text-gray-900">Tu página pública</h3>
 
