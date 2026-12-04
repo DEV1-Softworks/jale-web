@@ -6,9 +6,12 @@ namespace App\Providers;
 
 use App\Enums\QuoteStatus;
 use App\Models\Quote;
+use App\Pey\WorkerCredentialsResolver;
 use App\Support\LocalTime;
 use App\Support\Money;
+use Dev1\Pey\Laravel\Tenancy\TenantCredentialsResolver;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
@@ -19,7 +22,13 @@ final class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Each worker charges with their own Pey account. One resolver per
+        // request cycle tells the Pey packages whose credentials to use.
+        $this->app->singleton(WorkerCredentialsResolver::class);
+        $this->app->bind(
+            TenantCredentialsResolver::class,
+            static fn (Application $app): TenantCredentialsResolver => $app->make(WorkerCredentialsResolver::class),
+        );
     }
 
     public function boot(): void
@@ -65,6 +74,18 @@ final class AppServiceProvider extends ServiceProvider
             return [
                 Limit::perMinute(3)->by('leads:worker:'.$ip.'|'.(is_string($slug) ? $slug : '')),
                 Limit::perHour(20)->by('leads:all:'.$ip),
+            ];
+        });
+
+        // Each attempt makes a request to Pey with a key the worker typed:
+        // a few a minute is plenty, and it cannot be used to try keys.
+        RateLimiter::for('pey-connection', static function (Request $request): array {
+            $who = $request->user()?->getAuthIdentifier();
+            $key = is_int($who) || is_string($who) ? 'user:'.$who : 'ip:'.($request->ip() ?? 'unknown');
+
+            return [
+                Limit::perMinute(5)->by('pey-connection:minute:'.$key),
+                Limit::perHour(20)->by('pey-connection:hour:'.$key),
             ];
         });
 

@@ -16,6 +16,7 @@
                 <li>Si pides una cotización: tu nombre, tu teléfono y el mensaje que escribes.</li>
                 <li>Si aceptas una cotización: el nombre y el teléfono que escribes al aceptarla, para que el trabajador pueda enviarte el cobro con CoDi.</li>
                 <li>Si eres trabajador y creas una cuenta: tu nombre, correo, teléfono, oficio, zona y la descripción que escribas.</li>
+                <li>Si eres trabajador y conectas tu cuenta de Pey: tu llave de Pey, tu clave de avisos y la CLABE de la cuenta donde recibes tus cobros. Las guardamos cifradas y, una vez guardadas, solo mostramos sus últimos 4 caracteres.</li>
             </ul>
             <p class="mt-2">No pedimos ni guardamos datos de tarjetas ni contraseñas de tu banco.</p>
         </section>
@@ -24,6 +25,7 @@
             <h2 class="text-base font-semibold text-gray-900">Para qué los usamos</h2>
             <ul class="mt-2 list-disc space-y-1 ps-5">
                 <li>Tu solicitud se entrega solo al trabajador al que se la enviaste, para que te contacte y te cotice.</li>
+                <li>La llave de Pey de un trabajador se usa solo para crear y consultar sus propios cobros. El dinero llega directo a su cuenta: Jale nunca lo recibe.</li>
                 <li>No vendemos tus datos ni los usamos para publicidad.</li>
                 <li>No usamos herramientas de rastreo ni analítica de terceros. Solo usamos las cookies necesarias para que los formularios y el inicio de sesión funcionen.</li>
             </ul>

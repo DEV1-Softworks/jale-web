@@ -37,6 +37,11 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="PEY_API_KEY" value=""/>
+        <env name="PEY_ALLOWED_CLABES" value=""/>
+        <env name="PEY_WEBHOOK_SECRET" value=""/>
+        <env name="PEY_WEBHOOK_SECRET_PREVIOUS" value=""/>
+        <env name="PEY_LOG_CHANNEL" value=""/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

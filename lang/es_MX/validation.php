@@ -205,6 +205,9 @@ return [
         'items.*.kind' => 'el tipo',
         'items.*.quantity' => 'la cantidad',
         'items.*.unit_price' => 'el precio',
+        'api_key' => 'la llave de Pey',
+        'webhook_secret' => 'la clave de avisos',
+        'clabe' => 'la CLABE',
     ],
 
 ];

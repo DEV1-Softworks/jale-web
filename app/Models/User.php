@@ -10,8 +10,10 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -24,9 +26,20 @@ use Illuminate\Support\Str;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasUlids, Notifiable;
 
     public const SLUG_MAX_LENGTH = 40;
+
+    /**
+     * The ULID is the worker's public identifier: their Pey tenant id and
+     * the last segment of their webhook URL. The numeric id stays the key.
+     *
+     * @return list<string>
+     */
+    public function uniqueIds(): array
+    {
+        return ['ulid'];
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -56,6 +69,34 @@ class User extends Authenticatable implements MustVerifyEmail
     public function quotes(): HasMany
     {
         return $this->hasMany(Quote::class);
+    }
+
+    /**
+     * The worker's own Pey account, once they connect it.
+     *
+     * @return HasOne<PeyConnection, $this>
+     */
+    public function peyConnection(): HasOne
+    {
+        return $this->hasOne(PeyConnection::class);
+    }
+
+    /**
+     * Whether charges can be created for this worker: they connected a Pey
+     * account and Pey still accepts its key.
+     */
+    public function canCharge(): bool
+    {
+        return $this->peyConnection?->isUsable() ?? false;
+    }
+
+    /**
+     * Where Pey sends this worker's webhooks. The worker pastes it in the
+     * Pey portal.
+     */
+    public function peyWebhookUrl(): string
+    {
+        return url('/webhooks/pey/'.$this->ulid);
     }
 
     /**

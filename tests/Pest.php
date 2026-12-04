@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 use App\Enums\Trade;
 use App\Models\User;
+use App\Pey\WorkerCredentialsResolver;
+use Database\Factories\PeyConnectionFactory;
+use Dev1\Pey\Laravel\Facades\Pey;
+use Dev1\Pey\Laravel\Tenancy\TenantCredentials;
+use Dev1\Pey\Security\Secret;
+use Dev1\Pey\Testing\FakePeyClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -45,6 +51,22 @@ function plumber(array $overrides = []): User
         'bio' => 'Fugas, instalaciones y boilers.',
         ...$overrides,
     ]);
+}
+
+/**
+ * The worker's fake Pey client, to make it fail or to count its calls. Call
+ * Pey::fake() first.
+ *
+ * The Pey packages only know a worker once they have connected, so a worker
+ * who has not is given credentials for the length of this call.
+ */
+function peyFakeFor(User $worker): FakePeyClient
+{
+    return app(WorkerCredentialsResolver::class)->trying(
+        $worker->ulid,
+        new TenantCredentials(new Secret(PeyConnectionFactory::apiKey())),
+        static fn (): FakePeyClient => Pey::tenantFake($worker->ulid),
+    );
 }
 
 /*

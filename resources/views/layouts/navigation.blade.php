@@ -44,6 +44,10 @@
                             {{ __('Profile') }}
                         </x-dropdown-link>
 
+                        <x-dropdown-link :href="route('pey-connection.show')">
+                            Cobros con CoDi
+                        </x-dropdown-link>
+
                         <!-- Authentication -->
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
@@ -92,6 +96,10 @@
             <div class="mt-3 space-y-1">
                 <x-responsive-nav-link :href="route('profile.edit')">
                     {{ __('Profile') }}
+                </x-responsive-nav-link>
+
+                <x-responsive-nav-link :href="route('pey-connection.show')" :active="request()->routeIs('pey-connection.*')">
+                    Cobros con CoDi
                 </x-responsive-nav-link>
 
                 <!-- Authentication -->
