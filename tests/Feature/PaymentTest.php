@@ -36,32 +36,6 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
 /**
- * Juan the plumber, with his own Pey account connected.
- */
-function plumberWhoCharges(): User
-{
-    $worker = plumber();
-    PeyConnection::factory()->for($worker, 'worker')->create();
-
-    return $worker;
-}
-
-/**
- * A quote of $1,500.00 that María accepted with the phone 33 9876 5432. The
- * deposit is $750.00. The worker wrote another phone for her.
- *
- * @param  array<string, mixed>  $overrides
- */
-function acceptedQuote(array $overrides = [], ?User $worker = null): Quote
-{
-    return Quote::factory()->for($worker ?? plumberWhoCharges(), 'worker')->accepted()->create([
-        'client_name' => 'María López',
-        'client_phone' => '3311112222',
-        ...$overrides,
-    ]);
-}
-
-/**
  * An HTTP error from Pey on a request that creates a charge.
  *
  * @param  class-string<ApiException>  $class
@@ -77,16 +51,6 @@ function chargeHttpError(string $class, int $status): Throwable
 function chargeNetworkError(): Throwable
 {
     return NetworkException::create('POST', '/codi/pn', true, 'RuntimeException', 'Connection timed out');
-}
-
-/**
- * The charges of a quote, oldest first.
- *
- * @return list<Payment>
- */
-function chargesOf(Quote $quote): array
-{
-    return array_values($quote->payments()->get()->all());
 }
 
 beforeEach(function (): void {
@@ -897,19 +861,6 @@ describe('keeping secrets while charging', function (): void {
         ini_restore('zend.exception_ignore_args');
         ini_restore('zend.exception_string_param_max_len');
     });
-
-    /**
-     * Fails when $text holds the worker's key, webhook secret or CLABE, the
-     * start of any of them, or the client's phone.
-     */
-    function expectNoSecretOfACharge(string $text): void
-    {
-        foreach ([PeyConnectionFactory::apiKey(), PeyConnectionFactory::webhookSecret(), PeyConnectionFactory::CLABE] as $secret) {
-            expect($text)->not->toContain($secret)->not->toContain(substr($secret, 0, 15));
-        }
-
-        expect($text)->not->toContain('3398765432');
-    }
 
     it('leaks nothing when a charge is created', function (string $method): void {
         $quote = acceptedQuote();
