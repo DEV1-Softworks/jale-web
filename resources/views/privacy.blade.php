@@ -40,6 +40,10 @@
                 Cuando pides pagar con una notificación de CoDi, tu teléfono y el monto se envían a Pey, el servicio con el que
                 ese trabajador cobra, para que tu banco te muestre el cobro. No se envían a nadie más.
             </p>
+            <p class="mt-2">
+                El recibo de una cotización aceptada muestra tu nombre, lo acordado y los pagos, sin tu teléfono.
+                Lo ve quien tenga su enlace: tú, el trabajador y las personas a quienes ustedes se lo compartan.
+            </p>
         </section>
 
         <section>
