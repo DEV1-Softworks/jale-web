@@ -513,6 +513,8 @@ describe('who may touch a quote', function (): void {
         ['put', '/quotes/{token}'],
         ['post', '/quotes/{token}/send'],
         ['post', '/quotes/{token}/cancel'],
+        ['post', '/quotes/{token}/request-balance'],
+        ['get', '/quotes/{token}/status'],
     ]);
 
     it('answers 404 to another worker', function (string $method, string $uri): void {
@@ -533,6 +535,8 @@ describe('who may touch a quote', function (): void {
         ['put', '/quotes/{token}'],
         ['post', '/quotes/{token}/send'],
         ['post', '/quotes/{token}/cancel'],
+        ['post', '/quotes/{token}/request-balance'],
+        ['get', '/quotes/{token}/status'],
     ]);
 
     it('answers 404 for a token that does not exist', function (string $token): void {

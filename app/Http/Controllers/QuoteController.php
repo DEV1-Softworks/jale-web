@@ -80,7 +80,7 @@ final class QuoteController extends Controller
         Gate::authorize('view', $quote);
 
         return view('quotes.show', [
-            'quote' => $quote->load('items', 'events'),
+            'quote' => $quote->load('items', 'events', 'payments'),
             'canCharge' => $this->currentUser($request)->canCharge(),
         ]);
     }
