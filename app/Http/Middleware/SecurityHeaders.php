@@ -14,8 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Security headers for every response, including errors and the health check.
  *
  * The policy allows this origin only: no CDN, no web font, no inline script,
- * no inline style and no inline event handler. 'unsafe-eval' is there for
- * Alpine's standard build, which compiles the expressions written in Blade.
+ * no inline style, no inline event handler and no code built from strings:
+ * the scripts use Alpine's CSP build, which needs no 'unsafe-eval'.
  *
  * The one other origin is https://wa.me in form-action: "Enviar por WhatsApp"
  * is a form whose answer redirects there, and Chrome checks that redirect.
@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class SecurityHeaders
 {
     public const CONTENT_SECURITY_POLICY = "default-src 'self'; "
-        ."script-src 'self' 'unsafe-eval'; "
+        ."script-src 'self'; "
         ."style-src 'self'; "
         ."img-src 'self' data:; "
         ."font-src 'self'; "

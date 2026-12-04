@@ -247,6 +247,19 @@ jobs:
           curl -fsS http://localhost:8000/ | grep -q 'Cotiza desde tu celular'
           curl -fsS http://localhost:8000/login | grep -q 'Iniciar sesión'
 
+      # What a phone keeps and for how long is decided in docker/Caddyfile.
+      - name: Check the installable app and its cache headers
+        run: |
+          curl -fsS http://localhost:8000/offline | grep -q 'Sin conexión'
+          curl -fsSI http://localhost:8000/sw.js | grep -qi '^cache-control: no-cache'
+          curl -fsSI http://localhost:8000/manifest.webmanifest | grep -qi '^cache-control: no-cache'
+          curl -fsSI http://localhost:8000/manifest.webmanifest | grep -qi '^content-type: application/manifest+json'
+          curl -fsS http://localhost:8000/manifest.webmanifest | grep -q '"start_url": "/dashboard"'
+          curl -fsSI http://localhost:8000/icons/icon-512.png | grep -qi '^content-type: image/png'
+          stylesheet="$(curl -fsS http://localhost:8000/offline | grep -o '/build/assets/[^"]*\.css' | head -n 1)"
+          test -n "$stylesheet"
+          curl -fsSI "http://localhost:8000${stylesheet}" | grep -qi '^cache-control: public, max-age=31536000, immutable'
+
       - name: Check that every service is running
         run: |
           docker compose ps

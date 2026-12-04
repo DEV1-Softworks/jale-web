@@ -7,6 +7,8 @@
 
         <title>{{ config('app.name', 'Jale') }}</title>
 
+        <x-head-icons :installable="true" />
+
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
