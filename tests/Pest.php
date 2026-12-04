@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\PaymentMethod;
 use App\Enums\QuoteEventType;
 use App\Enums\Trade;
 use App\Models\Payment;
@@ -14,6 +15,7 @@ use Dev1\Pey\Laravel\Facades\Pey;
 use Dev1\Pey\Laravel\Tenancy\TenantCredentials;
 use Dev1\Pey\Security\Secret;
 use Dev1\Pey\Testing\FakePeyClient;
+use Dev1\Pey\Testing\SimulatedPayment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
@@ -123,6 +125,58 @@ function peyFakeFor(User $worker): FakePeyClient
         new TenantCredentials(new Secret(PeyConnectionFactory::apiKey())),
         static fn (): FakePeyClient => Pey::tenantFake($worker->ulid),
     );
+}
+
+/**
+ * Ana, another worker, with her own Pey account, key and webhook secret.
+ */
+function electrician(): User
+{
+    $worker = plumber(['name' => 'Ana Ruiz', 'email' => 'ana@example.com', 'phone' => '5587654321', 'slug' => 'ana-electricista']);
+
+    PeyConnection::factory()->for($worker, 'worker')->create([
+        'api_key' => PeyConnectionFactory::apiKey('An4a'),
+        'key_last4' => 'An4a',
+        'webhook_secret' => PeyConnectionFactory::webhookSecret('ana'),
+    ]);
+
+    return $worker;
+}
+
+/**
+ * The client asks for a charge from the quote's page.
+ */
+function askToPay(Quote $quote, PaymentMethod $method = PaymentMethod::Push): Payment
+{
+    test()->post("/q/{$quote->token}/pagos", ['method' => $method->value])
+        ->assertRedirect("/q/{$quote->token}#pago")
+        ->assertSessionMissing('payment-error');
+
+    return Payment::query()->whereBelongsTo($quote)->latest('id')->firstOrFail();
+}
+
+/**
+ * The client pays the charge in their bank's app. Returns the transaction
+ * Pey now reports and the webhook it would send.
+ */
+function payAtPey(Payment $payment): SimulatedPayment
+{
+    $pey = peyFakeFor($payment->quote()->firstOrFail()->worker()->firstOrFail());
+
+    return match ($payment->method) {
+        PaymentMethod::Push => $pey->simulatePushNotificationPayment((string) $payment->pey_transaction_id),
+        PaymentMethod::Qr => $pey->simulateQrPayment((string) $payment->pey_qr_id),
+        PaymentMethod::Link => $pey->simulatePaymentLinkPayment((string) $payment->pey_payment_link_id),
+    };
+}
+
+/**
+ * Pey calls the worker's address, with that worker's signature. The test
+ * file uses InteractsWithPey.
+ */
+function sendWebhook(SimulatedPayment|string $webhook, User $worker, ?string $id = null): TestResponse
+{
+    return (fn (): TestResponse => $this->postPeyWebhook($webhook, id: $id, tenant: $worker->ulid))->call(test());
 }
 
 /**
