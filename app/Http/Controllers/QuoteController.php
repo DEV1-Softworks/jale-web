@@ -75,12 +75,13 @@ final class QuoteController extends Controller
             : redirect()->route('quotes.show', $quote)->with('status', 'quote-saved');
     }
 
-    public function show(Quote $quote): View
+    public function show(Request $request, Quote $quote): View
     {
         Gate::authorize('view', $quote);
 
         return view('quotes.show', [
             'quote' => $quote->load('items', 'events'),
+            'canCharge' => $this->currentUser($request)->canCharge(),
         ]);
     }
 

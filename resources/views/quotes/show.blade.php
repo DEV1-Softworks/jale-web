@@ -46,6 +46,13 @@
                     <p class="mt-3 break-all text-xs text-gray-600">
                         Enlace para tu cliente: {{ $quote->publicUrl() }}
                     </p>
+
+                    @unless ($canCharge)
+                        <p class="mt-3 rounded-md border border-amber-700 bg-amber-50 p-3 text-sm text-amber-900">
+                            Aviso: todavía no puedes cobrar con CoDi. Tu cliente podrá ver la cotización, pero no pagarla.
+                            <a href="{{ route('pey-connection.show') }}" class="font-semibold underline">Conectar mi cuenta de Pey</a>
+                        </p>
+                    @endunless
                 </section>
             @endif
 

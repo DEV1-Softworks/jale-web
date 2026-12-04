@@ -23,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['onboarded' => EnsureWorkerIsOnboarded::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A worker's Pey credentials and CLABE are never sent back to a
+        // form after a validation error.
+        $exceptions->dontFlash(['api_key', 'webhook_secret', 'clabe']);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
