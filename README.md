@@ -22,7 +22,7 @@ Work in progress. What works today:
 - A worker can install Jale on their phone from the browser. Without a connection it shows a page that says so; it never keeps a quote, a payment status or a signed-in page on the phone.
 - Security headers with a Content Security Policy that allows no inline code and no `eval`, rate limits on the public pages, and a privacy notice at `/privacidad`.
 
-A charge is not marked as paid yet: the webhook endpoint, the confirmation with Pey and receipts come next.
+A charge is not marked as paid yet, so a receipt lists no payment: the webhook endpoint and the confirmation with Pey come next.
 
 ## Quick start
 
