@@ -78,6 +78,16 @@ final class PeyConnection extends Model
         );
     }
 
+    /**
+     * Pey answered that it no longer accepts the key. Nothing is asked with
+     * it again until the worker connects their account once more.
+     */
+    public function markRejected(): void
+    {
+        $this->status = PeyConnectionStatus::Rejected;
+        $this->save();
+    }
+
     public function isUsable(): bool
     {
         return $this->status === PeyConnectionStatus::Connected;

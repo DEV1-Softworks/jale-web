@@ -94,6 +94,7 @@
                             <p class="mt-2 text-sm text-amber-900">
                                 Pey no respondió cuando se pidió este cobro, así que puede existir o no.
                                 Mientras no se confirme, tu cliente no puede pedir otro.
+                                Lo revisamos solos cada minuto: si nadie lo pagó, vence en unos 10 minutos.
                             </p>
                         @endif
                     </li>

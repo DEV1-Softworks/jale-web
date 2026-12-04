@@ -33,6 +33,7 @@ return [
         'payment_paid' => 'Tu cliente pagó',
         'payment_amount_mismatch' => 'Llegó un pago con otro monto',
         'payment_unexpected' => 'Llegó un pago que no se esperaba',
+        'payment_expired' => 'Un cobro venció sin pagarse',
         'balance_requested' => 'Pediste el saldo',
     ],
 

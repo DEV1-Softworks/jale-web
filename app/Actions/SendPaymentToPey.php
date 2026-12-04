@@ -7,7 +7,6 @@ namespace App\Actions;
 use App\Enums\PaymentFailure;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
-use App\Enums\PeyConnectionStatus;
 use App\Enums\QuoteEventType;
 use App\Models\Payment;
 use App\Models\Quote;
@@ -65,7 +64,7 @@ final class SendPaymentToPey
             $answer = $this->send($payment, $quote, $worker);
         } catch (AuthenticationException|ForbiddenException $e) {
             // Pey answered that the key is not valid: nothing was created.
-            $this->markKeyRejected($worker);
+            $worker->peyConnection?->markRejected();
 
             return $this->fail($payment, $quote, PaymentFailure::KeyRejected, $e);
         } catch (ValidationException|ConfigurationException|BankAccountNotAllowedException $e) {
@@ -175,16 +174,6 @@ final class SendPaymentToPey
         }
 
         return $payment;
-    }
-
-    private function markKeyRejected(User $worker): void
-    {
-        $connection = $worker->peyConnection;
-
-        if ($connection !== null) {
-            $connection->status = PeyConnectionStatus::Rejected;
-            $connection->save();
-        }
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentPhase;
 use App\Enums\PaymentStatus;
 use App\Support\QrImage;
+use Carbon\CarbonInterface;
 use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -44,6 +45,18 @@ final class Payment extends Model
      * lost: its outcome is unknown.
      */
     public const SENDING_GRACE_SECONDS = 120;
+
+    /**
+     * How long before its time ends a charge starts being checked with Pey,
+     * in case the webhook that says it was paid never arrives.
+     */
+    public const RECONCILE_LEAD_SECONDS = 180;
+
+    /**
+     * How long after its time ended a charge is still taken for payable: a
+     * payment approved in the last second needs a moment to show at Pey.
+     */
+    public const SETTLE_GRACE_SECONDS = 60;
 
     /**
      * Charges of one kind that can be asked for one quote. Anyone with the
@@ -91,10 +104,6 @@ final class Payment extends Model
     }
 
     /**
-     * The key the Pey SDK locks this charge with, as a second guard against
-     * sending it twice. One per row, so it is never used for another charge.
-     */
-    /**
      * Pey confirmed money on this charge: paid, or paid with another amount.
      */
     public function isSettled(): bool
@@ -102,6 +111,50 @@ final class Payment extends Model
         return $this->status === PaymentStatus::Paid || $this->status === PaymentStatus::AmountMismatch;
     }
 
+    /**
+     * What Pey calls this charge: the transaction of a notification, the id
+     * of a QR code or of a link. Null while Pey has not answered.
+     */
+    public function peyId(): ?string
+    {
+        return match ($this->method) {
+            PaymentMethod::Push => $this->pey_transaction_id,
+            PaymentMethod::Qr => $this->pey_qr_id,
+            PaymentMethod::Link => $this->pey_payment_link_id,
+        };
+    }
+
+    /**
+     * The last moment the client could pay it from what Jale showed them.
+     *
+     * A charge Pey never answered may still have reached it, at any moment
+     * while the request was given for alive, and a notification then lives
+     * its whole time on the client's phone.
+     */
+    public function payableUntil(): CarbonInterface
+    {
+        if ($this->sent_at !== null) {
+            return $this->expires_at;
+        }
+
+        return ($this->send_started_at ?? $this->created_at ?? $this->expires_at)
+            ->copy()
+            ->addSeconds(self::SENDING_GRACE_SECONDS + self::EXPIRATION_SECONDS);
+    }
+
+    /**
+     * Its time passed long enough ago that a payment made in time would
+     * already show at Pey.
+     */
+    public function isOverdue(): bool
+    {
+        return $this->payableUntil()->copy()->addSeconds(self::SETTLE_GRACE_SECONDS)->isPast();
+    }
+
+    /**
+     * The key the Pey SDK locks this charge with, as a second guard against
+     * sending it twice. One per row, so it is never used for another charge.
+     */
     public function idempotencyKey(): string
     {
         return 'jale-payment-'.$this->ulid;

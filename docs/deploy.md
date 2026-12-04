@@ -5,8 +5,8 @@ Jale runs on one server with Docker Compose. `compose.prod.yaml` starts six serv
 | Service | What it does |
 | --- | --- |
 | `app` | Caddy and PHP (FrankenPHP). Gets its HTTPS certificate from Let's Encrypt and renews it. |
-| `queue` | Runs queued work: emails and the confirmation of each payment with Pey. |
-| `scheduler` | Runs the Laravel scheduler every minute. |
+| `queue` | Runs queued work: emails, the confirmation of each payment with Pey and the check of each pending charge. |
+| `scheduler` | Runs the Laravel scheduler every minute. It queues a check with Pey for each charge that is about to expire or already has (`jale:reconcile-payments`). If it stops, lost webhooks are not recovered and charges nobody paid never expire. |
 | `postgres` | The database. No port is published. |
 | `redis` | Cache, sessions, queues and locks. Runs with `noeviction`. |
 | `backup` | Dumps the database once a day into `./backups`. |

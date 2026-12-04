@@ -101,6 +101,14 @@ final class PaymentFactory extends Factory
         ]);
     }
 
+    /**
+     * Its time passed and Pey confirmed that nobody paid it.
+     */
+    public function expired(): static
+    {
+        return $this->lapsed()->state(['status' => PaymentStatus::Expired]);
+    }
+
     public function failed(PaymentFailure $failure = PaymentFailure::Refused): static
     {
         return $this->sending()->state(['status' => PaymentStatus::Failed, 'failure' => $failure]);
