@@ -27,7 +27,9 @@ it('forbids framing, inline code and every other origin', function (): void {
         ->toContain("frame-ancestors 'none'")
         ->toContain("object-src 'none'")
         ->toContain("form-action 'self' https://wa.me;")
+        ->toContain("script-src 'self';")
         ->not->toContain('unsafe-inline')
+        ->not->toContain('unsafe-eval')
         ->not->toContain('*');
 
     // The only other origin anywhere in the policy is WhatsApp, for forms.
