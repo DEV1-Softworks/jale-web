@@ -100,5 +100,22 @@ final class AppServiceProvider extends ServiceProvider
                 Limit::perHour(30)->by('quote-accept:all:'.$ip),
             ];
         });
+
+        // Asking for a charge can send a notification to a phone and a
+        // request to Pey: a few a minute on one quote, and a ceiling per
+        // hour across all of them.
+        RateLimiter::for('payment-request', static function (Request $request): array {
+            $ip = $request->ip() ?? 'unknown';
+            $token = $request->route('publicQuote');
+
+            return [
+                Limit::perMinute(6)->by('payment-request:quote:'.$ip.'|'.(is_string($token) ? $token : '')),
+                Limit::perHour(40)->by('payment-request:all:'.$ip),
+            ];
+        });
+
+        // A page asks every 4 seconds while a charge is waiting: 15 a
+        // minute. Room for a second tab and for people behind one address.
+        RateLimiter::for('payment-status', static fn (Request $request): Limit => Limit::perMinute(90)->by('payment-status:'.($request->ip() ?? 'unknown')));
     }
 }

@@ -9,7 +9,7 @@ use Illuminate\View\View;
 
 /**
  * The layout of the pages a client opens from a link: no worker navigation
- * and no JavaScript.
+ * and, unless a page asks for it with `scripts`, no JavaScript.
  */
 final class PublicLayout extends Component
 {
@@ -17,6 +17,7 @@ final class PublicLayout extends Component
         public readonly ?string $title = null,
         public readonly ?string $description = null,
         public readonly bool $noindex = false,
+        public readonly bool $scripts = false,
     ) {}
 
     public function render(): View

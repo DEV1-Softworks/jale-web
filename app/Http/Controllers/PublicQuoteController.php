@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\AcceptQuote;
 use App\Actions\MarkQuoteViewed;
+use App\Data\PaymentPanel;
 use App\Enums\QuoteStatus;
 use App\Exceptions\QuoteStateException;
 use App\Http\Requests\AcceptQuoteRequest;
@@ -35,14 +36,17 @@ final class PublicQuoteController extends Controller
             $markQuoteViewed->handle($publicQuote);
         }
 
+        $publicQuote->load('items', 'worker.peyConnection', 'payments');
+
         // The page is personal: not for a shared cache and not for a search engine.
         return response()
             ->view('public-quote.show', [
-                'quote' => $publicQuote->load('items', 'worker'),
+                'quote' => $publicQuote,
                 'worker' => $publicQuote->worker,
                 'cancelled' => $publicQuote->status === QuoteStatus::Cancelled,
                 'expired' => $publicQuote->hasExpiredForClient(),
-                'awaitingDeposit' => $publicQuote->status === QuoteStatus::Accepted,
+                'panel' => PaymentPanel::for($publicQuote, $request->userAgent()),
+                'canCharge' => $publicQuote->worker?->canCharge() ?? false,
             ])
             ->header('Cache-Control', 'no-store, private')
             ->header('X-Robots-Tag', 'noindex, nofollow');

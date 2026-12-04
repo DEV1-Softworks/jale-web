@@ -2,6 +2,7 @@
     :title="$quote->title"
     :description="'Cotización de '.$worker->name.'.'"
     :noindex="true"
+    :scripts="$panel->isOpen()"
 >
     <header class="rounded-lg bg-white p-5 shadow-sm">
         <p class="text-sm text-gray-600">
@@ -103,15 +104,12 @@
                     @endif
                 </p>
 
-                @if ($awaitingDeposit)
-                    <p class="mt-3 text-sm text-gray-700">
-                        Siguiente paso: el anticipo de <span class="font-semibold">@money($quote->deposit_centavos)</span>, que se paga con CoDi.
-                        {{ $worker->name }} te avisará cuando esté listo el cobro.
-                    </p>
-                @else
-                    <p class="mt-3 text-sm font-medium text-gray-900">Estado: {{ $quote->status->label() }}</p>
-                @endif
+                <p class="mt-3 text-sm font-medium text-gray-900">Estado: {{ $quote->status->label() }}</p>
             </section>
+
+            @if ($panel->kind)
+                @include('public-quote.partials.payment')
+            @endif
         @elseif ($quote->canBeAccepted())
             <section id="aceptar" class="mt-4 rounded-lg bg-white p-5 shadow-sm" aria-labelledby="aceptar-titulo">
                 <h2 id="aceptar-titulo" class="text-lg font-semibold text-gray-900">Aceptar cotización</h2>
