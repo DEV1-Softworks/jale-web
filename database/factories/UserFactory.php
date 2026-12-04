@@ -36,7 +36,9 @@ class UserFactory extends Factory
             'phone' => fake()->numerify('55########'),
             'trade' => fake()->randomElement(Trade::cases()),
             'zone' => fake()->city(),
-            'slug' => fake()->unique()->slug(2).'-'.fake()->unique()->numberBetween(1, 99_999),
+            // Short on purpose: the column holds 40 characters, and PostgreSQL
+            // refuses a longer value where SQLite would keep it.
+            'slug' => fake()->unique()->numerify('trabajador-######'),
             'bio' => fake()->sentence(),
         ];
     }

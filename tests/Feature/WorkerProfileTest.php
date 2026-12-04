@@ -95,3 +95,12 @@ it('names every trade in Spanish', function (Trade $trade, string $label): void 
     [Trade::Electricity, 'Electricidad'],
     [Trade::Other, 'Otro oficio'],
 ]);
+
+it('builds factory workers that fit the columns', function (): void {
+    $users = User::factory()->count(50)->make();
+
+    expect($users->max(fn (User $user): int => strlen((string) $user->slug)))->toBeLessThanOrEqual(User::SLUG_MAX_LENGTH)
+        ->and($users->max(fn (User $user): int => mb_strlen((string) $user->zone)))->toBeLessThanOrEqual(80)
+        ->and($users->max(fn (User $user): int => mb_strlen((string) $user->bio)))->toBeLessThanOrEqual(280)
+        ->and($users->every(fn (User $user): bool => preg_match('/^\d{10}$/', (string) $user->phone) === 1))->toBeTrue();
+});
