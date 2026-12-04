@@ -10,6 +10,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicLeadController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\QuoteController;
+use App\Http\Controllers\SendQuoteController;
 use App\Http\Controllers\WorkerProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +51,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/quotes/{quote}', [QuoteController::class, 'show'])->name('quotes.show');
         Route::get('/quotes/{quote}/edit', [QuoteController::class, 'edit'])->name('quotes.edit');
         Route::put('/quotes/{quote}', [QuoteController::class, 'update'])->name('quotes.update');
+        Route::post('/quotes/{quote}/send', SendQuoteController::class)->name('quotes.send');
         Route::post('/quotes/{quote}/cancel', CancelQuoteController::class)->name('quotes.cancel');
     });
 });

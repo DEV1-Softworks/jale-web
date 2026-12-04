@@ -26,10 +26,12 @@ it('forbids framing, inline code and every other origin', function (): void {
         ->toContain("default-src 'self'")
         ->toContain("frame-ancestors 'none'")
         ->toContain("object-src 'none'")
-        ->toContain("form-action 'self'")
+        ->toContain("form-action 'self' https://wa.me;")
         ->not->toContain('unsafe-inline')
-        ->not->toContain('http')
         ->not->toContain('*');
+
+    // The only other origin anywhere in the policy is WhatsApp, for forms.
+    expect(substr_count(SecurityHeaders::CONTENT_SECURITY_POLICY, 'http'))->toBe(1);
 });
 
 it('sends HSTS only in production over HTTPS', function (string $environment, string $url, bool $expected): void {

@@ -263,7 +263,9 @@ describe('the worker\'s quotes', function (): void {
             ->assertSeeText('Anticipo (50%)')
             ->assertSeeText('$750.00')
             ->assertSeeText('Incluye garantía.')
-            ->assertSeeText('Creaste la cotización');
+            ->assertSeeText('Creaste la cotización')
+            ->assertSeeText('Enviar por WhatsApp')
+            ->assertSee(url("/q/{$quote->token}"));
     });
 
     it('counts the quotes on the dashboard', function (): void {
@@ -341,6 +343,8 @@ describe('editing a quote', function (): void {
             ->get("/quotes/{$quote->token}/edit")
             ->assertRedirect("/quotes/{$quote->token}");
 
+        $this->get("/quotes/{$quote->token}")->assertDontSee('Enviar por WhatsApp');
+
         expect($quote->refresh()->title)->toBe('Reparación de fuga en baño')
             ->and($quote->total_centavos)->toBe(1_500_00)
             ->and($quote->events)->toHaveCount(0);
@@ -367,6 +371,91 @@ describe('editing a quote', function (): void {
     });
 });
 
+describe('sending a quote', function (): void {
+    it('marks the draft as sent and opens WhatsApp with the link', function (): void {
+        $this->freezeTime();
+        $worker = plumber();
+        $quote = Quote::factory()->for($worker, 'worker')->create([
+            'client_name' => 'María López',
+            'client_phone' => '3398765432',
+        ]);
+
+        $response = $this->actingAs($worker)->post("/quotes/{$quote->token}/send")->assertRedirect();
+
+        $location = (string) $response->headers->get('Location');
+        $message = rawurldecode(Str::after($location, '?text='));
+
+        expect($location)->toStartWith('https://wa.me/523398765432?text=')
+            ->and($message)->toBe('Hola María López, te envío la cotización de "Reparación de fuga en baño" por $1,500.00. Ábrela y acéptala aquí: '.url("/q/{$quote->token}"));
+
+        $quote->refresh();
+
+        expect($quote->status)->toBe(QuoteStatus::Sent)
+            ->and($quote->sent_at?->timestamp)->toBe(now()->timestamp)
+            ->and($quote->events->sole()->type)->toBe(QuoteEventType::Sent);
+    });
+
+    it('sends again without a second transition', function (): void {
+        $worker = plumber();
+        $quote = Quote::factory()->for($worker, 'worker')->create();
+
+        $this->actingAs($worker)->post("/quotes/{$quote->token}/send")->assertRedirect();
+        $sentAt = $quote->refresh()->sent_at;
+
+        $this->travel(5)->minutes();
+
+        expect((string) $this->post("/quotes/{$quote->token}/send")->headers->get('Location'))->toStartWith('https://wa.me/');
+
+        $quote->refresh();
+
+        expect($quote->status)->toBe(QuoteStatus::Sent)
+            ->and($quote->sent_at?->equalTo($sentAt))->toBeTrue()
+            ->and($quote->events)->toHaveCount(1);
+    });
+
+    it('refuses to send a quote that is past its validity', function (): void {
+        $worker = plumber();
+        $quote = Quote::factory()->for($worker, 'worker')->pastValidity()->create();
+
+        $this->actingAs($worker)
+            ->post("/quotes/{$quote->token}/send")
+            ->assertRedirect("/quotes/{$quote->token}")
+            ->assertSessionHas('error', 'La vigencia ya pasó. Edita la cotización y elige una nueva fecha antes de enviarla.');
+
+        expect($quote->refresh()->status)->toBe(QuoteStatus::Draft);
+
+        $this->get("/quotes/{$quote->token}")->assertSee('Ya venció');
+    });
+
+    it('counts the validity in the time of central Mexico', function (): void {
+        // 03:00 UTC on December 5 is still 21:00 on December 4 in central Mexico.
+        $this->travelTo('2026-12-05 03:00:00');
+
+        $worker = plumber();
+        $quote = Quote::factory()->for($worker, 'worker')->create(['valid_until' => '2026-12-04']);
+
+        $this->actingAs($worker)->post("/quotes/{$quote->token}/send");
+
+        expect($quote->refresh()->status)->toBe(QuoteStatus::Sent);
+
+        $this->travelTo('2026-12-05 06:00:00');
+
+        expect($quote->refresh()->validityHasPassed())->toBeTrue();
+    });
+
+    it('refuses to send a quote that is closed or already accepted', function (QuoteStatus $status): void {
+        $worker = plumber();
+        $quote = Quote::factory()->for($worker, 'worker')->create(['status' => $status]);
+
+        $this->actingAs($worker)
+            ->post("/quotes/{$quote->token}/send")
+            ->assertRedirect("/quotes/{$quote->token}")
+            ->assertSessionHas('error', 'Esta cotización ya no se puede enviar.');
+
+        expect($quote->refresh()->status)->toBe($status);
+    })->with([QuoteStatus::Accepted, QuoteStatus::Paid, QuoteStatus::Cancelled, QuoteStatus::Expired]);
+});
+
 describe('cancelling a quote', function (): void {
     it('cancels a quote nobody has paid', function (QuoteStatus $status): void {
         $worker = plumber();
@@ -384,6 +473,7 @@ describe('cancelling a quote', function (): void {
 
         $this->get("/quotes/{$quote->token}")
             ->assertSee('Cancelada')
+            ->assertDontSee('Enviar por WhatsApp')
             ->assertDontSee('Cancelar esta cotización');
     })->with([QuoteStatus::Draft, QuoteStatus::Sent, QuoteStatus::Accepted]);
 
@@ -421,6 +511,7 @@ describe('who may touch a quote', function (): void {
         ['get', '/quotes/{token}'],
         ['get', '/quotes/{token}/edit'],
         ['put', '/quotes/{token}'],
+        ['post', '/quotes/{token}/send'],
         ['post', '/quotes/{token}/cancel'],
     ]);
 
@@ -440,6 +531,7 @@ describe('who may touch a quote', function (): void {
         ['get', '/quotes/{token}'],
         ['get', '/quotes/{token}/edit'],
         ['put', '/quotes/{token}'],
+        ['post', '/quotes/{token}/send'],
         ['post', '/quotes/{token}/cancel'],
     ]);
 

@@ -25,6 +25,30 @@
                 </p>
             @endif
 
+            @if ($quote->status->isSendable())
+                <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="enviar">
+                    <h3 id="enviar" class="text-lg font-semibold text-gray-900">
+                        {{ $quote->status === \App\Enums\QuoteStatus::Draft ? 'Envíala a tu cliente' : 'Esperando a tu cliente' }}
+                    </h3>
+
+                    <p class="mt-1 text-sm text-gray-600">
+                        Se abre WhatsApp con el mensaje y el enlace listos para {{ $quote->client_name }}. Solo tienes que enviarlo.
+                    </p>
+
+                    <form method="POST" action="{{ route('quotes.send', $quote) }}" class="mt-4">
+                        @csrf
+
+                        <button type="submit" class="flex min-h-[44px] w-full items-center justify-center rounded-md bg-gray-800 px-4 py-3 text-base font-semibold text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                            {{ $quote->status === \App\Enums\QuoteStatus::Draft ? 'Enviar por WhatsApp' : 'Enviar otra vez por WhatsApp' }}
+                        </button>
+                    </form>
+
+                    <p class="mt-3 break-all text-xs text-gray-600">
+                        Enlace para tu cliente: {{ $quote->publicUrl() }}
+                    </p>
+                </section>
+            @endif
+
             <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="cliente">
                 <h3 id="cliente" class="text-lg font-semibold text-gray-900">Cliente</h3>
 
