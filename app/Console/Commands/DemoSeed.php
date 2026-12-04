@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Actions\ConnectPeyAccount;
 use App\Actions\CreateQuote;
 use App\Actions\SendQuote;
+use App\Data\PeyCredentialsData;
 use App\Data\QuoteData;
 use App\Data\QuoteItemData;
+use App\Enums\PeyMode;
 use App\Enums\QuoteItemKind;
 use App\Enums\Trade;
 use App\Models\User;
+use Dev1\Pey\Security\Secret;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -21,8 +25,11 @@ use Illuminate\Support\Str;
  * client, through the same actions the app uses.
  *
  * The worker gets a random password that is printed once and stored hashed.
- * No Pey account is connected here: a key never comes from a command line or
- * a setting. The demo worker connects one in "Cobros con CoDi", like anyone.
+ *
+ * With the real Pey no account is connected here: a key never comes from a
+ * command line or a setting, so the demo worker connects one in "Cobros con
+ * CoDi", like anyone. In fake mode the worker gets a made-up account, with
+ * random values that open nothing, through the same action as the form.
  */
 #[Signature('jale:demo-seed
     {--phone=5500000000 : A phone of 10 digits for the demo worker and their client. The default is not a real number}')]
@@ -33,7 +40,13 @@ final class DemoSeed extends Command
 
     public const SLUG = 'jale-demo';
 
-    public function handle(CreateQuote $createQuote, SendQuote $sendQuote): int
+    /**
+     * A CLABE with a correct check digit that belongs to nobody: the example
+     * the Pey SDK documents.
+     */
+    private const NOBODYS_CLABE = '012180001234567899';
+
+    public function handle(CreateQuote $createQuote, SendQuote $sendQuote, ConnectPeyAccount $connectPeyAccount): int
     {
         $phone = $this->option('phone');
 
@@ -93,6 +106,17 @@ final class DemoSeed extends Command
         $this->line('Public page: '.url('/t/'.$worker->slug));
         $this->line('Sample quote, as the worker: '.route('quotes.show', $quote));
         $this->line('Sample quote, as the client: '.$quote->publicUrl());
+
+        if (PeyMode::current()->isFake() && $worker->peyConnection === null) {
+            $connectPeyAccount->handle($worker, new PeyCredentialsData(
+                new Secret('jale-fake-key-'.Str::lower(Str::random(24))),
+                new Secret('whsec_'.base64_encode(random_bytes(32))),
+                new Secret(self::NOBODYS_CLABE),
+            ));
+            $worker->unsetRelation('peyConnection');
+
+            $this->line('Fake mode: the worker has a made-up Pey account. Pay a charge with "php artisan jale:simulate-payment".');
+        }
 
         if (! $worker->canCharge()) {
             $this->warn('No Pey account is connected. Sign in and connect one in "Cobros con CoDi" before the client pays.');
