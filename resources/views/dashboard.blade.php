@@ -5,13 +5,29 @@
         </h2>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    {{ __("You're logged in!") }}
-                </div>
-            </div>
+    <div class="py-6 sm:py-12">
+        <div class="max-w-7xl mx-auto space-y-4 px-4 sm:px-6 lg:px-8">
+            @if (session('status') === 'onboarding-completed')
+                <p role="status" class="rounded-md border border-green-700 bg-green-50 p-3 text-sm font-medium text-green-900">
+                    ✓ Tu página está lista. Compártela con tus clientes.
+                </p>
+            @endif
+
+            <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="pagina-publica">
+                <h3 id="pagina-publica" class="text-lg font-semibold text-gray-900">Tu página pública</h3>
+
+                <p class="mt-1 text-sm text-gray-600">
+                    Compártela para que tus clientes te pidan cotizaciones.
+                </p>
+
+                <p class="mt-3 break-all text-sm">
+                    <a href="{{ $profileUrl }}" class="font-medium text-indigo-700 underline">{{ $profileUrl }}</a>
+                </p>
+
+                <a href="{{ $shareUrl }}" rel="noopener noreferrer" class="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-md bg-gray-800 px-4 py-3 text-base font-semibold text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto sm:inline-flex">
+                    Compartir por WhatsApp
+                </a>
+            </section>
         </div>
     </div>
 </x-app-layout>

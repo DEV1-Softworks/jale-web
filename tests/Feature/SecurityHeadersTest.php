@@ -65,4 +65,4 @@ it('renders no inline code on the pages a guest sees', function (string $uri): v
         ->not->toMatch('/\sstyle\s*=/i')
         ->not->toMatch('/<style\b/i')
         ->not->toMatch('/<script(?![^>]*\ssrc=)[^>]*>/i');
-})->with(['/', '/login', '/register', '/forgot-password']);
+})->with(['/', '/login', '/register', '/forgot-password', '/privacidad']);
