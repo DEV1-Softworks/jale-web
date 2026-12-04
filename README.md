@@ -21,10 +21,9 @@ Work in progress. What works today:
 - Once a quote is accepted, the client asks for the deposit on the same page: a CoDi notification on their phone, a QR code or a payment link. The charge is created with that worker's own Pey key, once: a repeated request gets the charge that already exists, and a request with no answer from Pey is never sent again. The page counts down the time to pay and refreshes itself. When the work is done the worker asks for the balance, which the client pays the same way.
 - Pey tells each worker's own address, `/webhooks/pey/{worker}`, when a charge is paid. The signature is checked with that worker's secret before the body is read, and each webhook is handled once. The webhook is never proof: Jale asks Pey's API for the transaction with that worker's key, and marks the charge paid only when Pey says it is paid, it is the transaction of that charge, and the amount without tip matches to the centavo. Then the quote moves on, the timeline records it, and the worker gets an email and a badge in the app. Another amount is flagged for the worker and never moves the quote.
 - Every minute the scheduler checks with Pey the charges that are about to expire or already have (`php artisan jale:reconcile-payments`), with each worker's own key and only by reading. A payment whose webhook never arrived is found and confirmed the same way as one that did. A charge nobody paid becomes "vencido" a minute after its time, once Pey has answered that nobody paid it; while Pey cannot be asked it stays pending. A charge Pey never answered for is looked for among the worker's latest transactions by the reference it was sent with, and it expires after about ten minutes if it is not there: only then can the client ask for another. A payment that Pey reports after a charge expired still counts.
+- With `PEY_MODE=fake` the whole app runs without Pey and without money: see "Try the whole flow without Pey" below.
 - A worker can install Jale on their phone from the browser. Without a connection it shows a page that says so; it never keeps a quote, a payment status or a signed-in page on the phone.
 - Security headers with a Content Security Policy that allows no inline code and no `eval`, rate limits on the public pages, and a privacy notice at `/privacidad`.
-
-Not yet: a fake mode to try the whole flow without Pey.
 
 ## Quick start
 
@@ -45,6 +44,23 @@ make up
 | PostgreSQL | `localhost:5432`, database `jale`, user `jale` |
 
 If a port is taken, change `APP_PORT`, `MAILPIT_PORT` or `DB_FORWARD_PORT` in `.env` and run `make up` again.
+
+## Try the whole flow without Pey
+
+Pey has no sandbox: with the real Pey every charge is real money. To try or show Jale without any, set `PEY_MODE=fake` in `.env` and run `make up` again. Each worker then gets a made-up Pey account that lives in the cache and is shared by the web server, the queue worker, the scheduler and the commands. Every page says "Modo de prueba", and the mode is refused in production.
+
+```bash
+make sh
+php artisan jale:demo-seed            # a demo worker and a quote that is already sent; prints the links and a password
+# open the quote's link, accept it and ask for the deposit
+php artisan jale:simulate-payment     # the client "pays" the latest pending charge
+```
+
+- `jale:demo-seed` creates the worker once, with a random password it prints that one time, and adds a sample quote on every run. In fake mode the worker gets a made-up Pey account; with the real Pey it connects none, and you connect one in "Cobros con CoDi". `--phone=` sets the phone of the worker and the client; the default is not a real number.
+- `jale:simulate-payment {payment?}` marks a charge paid at the made-up Pey, signs the webhook Pey would send with the SDK's signer and that worker's secret, and posts it to the worker's own address. From there the app does what it always does: it checks the signature, asks Pey for the transaction and makes the one transition. `--twice` delivers the webhook twice, which still makes one transition. `--url=` posts it somewhere else.
+- Only what Pey would answer is made up. Charges are still created once, confirmed before they count, expired by the scheduler and found again when a webhook is lost.
+
+The made-up accounts are the Pey SDK's own `FakePeyClient`, saved between processes with its `snapshot()`. They hold the charges, with the phone each one was sent to, and no key or secret. `php artisan cache:clear` forgets them.
 
 ## Everyday commands
 
