@@ -67,6 +67,28 @@
 
             @include('quotes.partials.payments')
 
+            @if ($quote->hasReceipt())
+                <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="recibo">
+                    <h3 id="recibo" class="text-lg font-semibold text-gray-900">Recibo</h3>
+
+                    <p class="mt-1 text-sm text-gray-600">
+                        Lo acordado y los pagos confirmados, para ti y para tu cliente. No muestra teléfonos.
+                    </p>
+
+                    <a href="{{ $quote->receiptUrl() }}" class="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-3 text-base font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                        Ver recibo
+                    </a>
+
+                    <form method="POST" action="{{ route('quotes.send-receipt', $quote) }}" class="mt-2">
+                        @csrf
+
+                        <button type="submit" class="flex min-h-[44px] w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-3 text-base font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                            Enviar recibo por WhatsApp
+                        </button>
+                    </form>
+                </section>
+            @endif
+
             <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="cliente">
                 <h3 id="cliente" class="text-lg font-semibold text-gray-900">Cliente</h3>
 

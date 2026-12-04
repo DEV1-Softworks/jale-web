@@ -45,6 +45,13 @@ final class AppServiceProvider extends ServiceProvider
         // validity, escaped.
         Blade::directive('localdate', static fn (string $expression): string => '<?php echo e(\\'.LocalTime::class.'::formatDate('.$expression.')); ?>');
 
+        // /r/{receipt}: by the receipt's own token. Until the client accepts
+        // there is no agreement, so there is no receipt: 404.
+        Route::bind('receipt', static fn (string $token): Quote => Quote::query()
+            ->where('receipt_token', $token)
+            ->whereNotNull('accepted_at')
+            ->firstOrFail());
+
         // /q/{publicQuote}: a draft has not been sent to anyone, so for a
         // client it does not exist. 404, like an unknown token.
         Route::bind('publicQuote', static fn (string $token): Quote => Quote::query()

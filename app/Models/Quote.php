@@ -19,10 +19,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * A quote a worker sends to one client. `token` is its public identifier:
- * the client opens /q/{token} with no account.
+ * the client opens /q/{token} with no account. `receipt_token` is the
+ * identifier of its receipt, /r/{receipt_token}, which shows the agreement
+ * and the payments and lets nobody act on the quote.
  */
 #[Fillable(['title', 'client_name', 'client_phone', 'notes', 'valid_until', 'deposit_percent'])]
 final class Quote extends Model
@@ -47,7 +50,7 @@ final class Quote extends Model
      */
     public function uniqueIds(): array
     {
-        return ['token'];
+        return ['token', 'receipt_token'];
     }
 
     public function getRouteKeyName(): string
@@ -273,6 +276,44 @@ final class Quote extends Model
     {
         return $this->status === QuoteStatus::Expired
             || ($this->status === QuoteStatus::Sent && $this->validityHasPassed());
+    }
+
+    /**
+     * A receipt exists once the client accepted: before that there is no
+     * agreement to show.
+     */
+    public function hasReceipt(): bool
+    {
+        return $this->accepted_at !== null;
+    }
+
+    public function receiptUrl(): string
+    {
+        return route('receipt.show', ['receipt' => $this->receipt_token]);
+    }
+
+    /**
+     * A short number to tell one receipt from another, on paper or by
+     * phone: the end of the receipt's own token.
+     */
+    public function receiptNumber(): string
+    {
+        return Str::upper(Str::substr($this->receipt_token, -8));
+    }
+
+    /**
+     * Opens WhatsApp on a chat with the client, with the receipt's link
+     * written. It goes to the phone they accepted with.
+     */
+    public function receiptWhatsappUrl(): string
+    {
+        $message = Text::translate('Hi :name, here is the receipt for ":title": :url', [
+            'name' => $this->accepted_name ?? $this->client_name,
+            'title' => $this->title,
+            'url' => $this->receiptUrl(),
+        ]);
+
+        return 'https://wa.me/'.Phone::international($this->accepted_phone ?? $this->client_phone).'?text='.rawurlencode($message);
     }
 
     /**

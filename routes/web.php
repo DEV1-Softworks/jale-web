@@ -14,8 +14,10 @@ use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\PublicQuoteController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\QuoteStatusController;
+use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\RequestBalanceController;
 use App\Http\Controllers\SendQuoteController;
+use App\Http\Controllers\SendReceiptController;
 use App\Http\Controllers\WorkerProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +39,12 @@ Route::get('/t/{worker:slug}', [PublicProfileController::class, 'show'])
 Route::post('/t/{worker:slug}/solicitudes', [PublicLeadController::class, 'store'])
     ->middleware('throttle:leads')
     ->name('public-profile.leads.store');
+
+// The receipt of an accepted quote, with its own token: it shows the
+// agreement and the payments, and nothing on it can change the quote.
+Route::get('/r/{receipt}', ReceiptController::class)
+    ->middleware('throttle:public-pages')
+    ->name('receipt.show');
 
 // The quote a client opens from WhatsApp. `publicQuote` binds by token and
 // answers 404 for an unknown one and for a quote that was never sent.
@@ -82,6 +90,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/quotes/{quote}', [QuoteController::class, 'update'])->name('quotes.update');
         Route::post('/quotes/{quote}/send', SendQuoteController::class)->name('quotes.send');
         Route::post('/quotes/{quote}/cancel', CancelQuoteController::class)->name('quotes.cancel');
+        Route::post('/quotes/{quote}/send-receipt', SendReceiptController::class)->name('quotes.send-receipt');
         Route::post('/quotes/{quote}/request-balance', RequestBalanceController::class)->name('quotes.request-balance');
         Route::get('/quotes/{quote}/status', QuoteStatusController::class)->name('quotes.status');
 
