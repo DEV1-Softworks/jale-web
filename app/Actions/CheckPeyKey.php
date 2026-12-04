@@ -6,10 +6,10 @@ namespace App\Actions;
 
 use App\Enums\PeyKeyCheckResult;
 use App\Models\User;
+use App\Pey\WorkerPey;
 use Dev1\Pey\Exception\AuthenticationException;
 use Dev1\Pey\Exception\ForbiddenException;
 use Dev1\Pey\Exception\PeyException;
-use Dev1\Pey\Laravel\Facades\Pey;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -18,10 +18,14 @@ use Illuminate\Support\Facades\Log;
  */
 final class CheckPeyKey
 {
+    public function __construct(
+        private readonly WorkerPey $workerPey,
+    ) {}
+
     public function handle(User $worker): PeyKeyCheckResult
     {
         try {
-            Pey::forTenant($worker->ulid)->transactions()->listForApiKey();
+            $this->workerPey->client($worker->ulid)->transactions()->listForApiKey();
         } catch (AuthenticationException|ForbiddenException) {
             return PeyKeyCheckResult::Rejected;
         } catch (PeyException $e) {
