@@ -25,6 +25,10 @@
                     Pedir el saldo por WhatsApp
                 </button>
             </form>
+        @elseif ($quote->status === QuoteStatus::Paid)
+            <p class="mt-1 text-sm text-gray-600">
+                ✓ Tu cliente pagó todo: @money($quote->total_centavos). El dinero llegó directo a tu cuenta.
+            </p>
         @elseif ($quote->status === QuoteStatus::BalanceRequested)
             <p class="mt-1 text-sm text-gray-600">
                 Pediste el saldo de @money($quote->balance_centavos). Tu cliente lo paga desde su enlace.
@@ -55,14 +59,36 @@
                                 <p class="text-gray-900">{{ $payment->kind->label() }} · @money($payment->amount_centavos)</p>
                                 <p class="text-sm text-gray-600">
                                     {{ $payment->method->label() }}
-                                    @if ($payment->created_at)
+                                    @if ($payment->paid_at)
+                                        · pagado el @localtime($payment->paid_at)
+                                    @elseif ($payment->created_at)
                                         · @localtime($payment->created_at)
                                     @endif
                                 </p>
+
+                                @if (in_array($payment->id, $newPayments, true))
+                                    <p class="mt-1 text-sm font-semibold text-green-800">● Pago nuevo</p>
+                                @endif
                             </div>
 
                             <x-payment-phase :phase="$payment->phase()" />
                         </div>
+
+                        @if ($payment->phase() === PaymentPhase::AmountMismatch)
+                            <p class="mt-2 rounded-md border border-amber-700 bg-amber-50 p-3 text-sm text-amber-900">
+                                @if ($payment->paid_centavos !== null)
+                                    El cobro era de @money($payment->amount_centavos) y Pey reporta un pago de @money($payment->paid_centavos).
+                                @else
+                                    Pey reporta un pago, pero no pudimos comprobar que fuera de @money($payment->amount_centavos).
+                                @endif
+                                La cotización no avanzó. Revisa el depósito en tu cuenta y ponte de acuerdo con tu cliente.
+                            </p>
+                        @elseif ($payment->phase() === PaymentPhase::Paid && $quote->paidUnexpectedly($payment))
+                            <p class="mt-2 rounded-md border border-amber-700 bg-amber-50 p-3 text-sm text-amber-900">
+                                ⚠ Este pago llegó cuando esa parte ya estaba pagada o la cotización estaba cerrada.
+                                Puede que tu cliente haya pagado dos veces: revísalo y, si es así, devuélvele el dinero.
+                            </p>
+                        @endif
 
                         @if ($payment->phase() === PaymentPhase::Unknown)
                             <p class="mt-2 text-sm text-amber-900">

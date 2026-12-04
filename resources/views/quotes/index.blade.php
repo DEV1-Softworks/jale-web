@@ -21,6 +21,10 @@
 
                     <p class="mt-1 text-sm text-gray-600">{{ $quote->client_name }}</p>
 
+                    @if ($quote->new_payments_count > 0)
+                        <p class="mt-2 text-sm font-semibold text-green-800">● {{ $quote->new_payments_count === 1 ? 'Pago nuevo' : 'Pagos nuevos' }}</p>
+                    @endif
+
                     <div class="mt-3 flex items-end justify-between text-sm">
                         <p class="text-gray-600">Vigente hasta @localdate($quote->valid_until)</p>
                         <p class="text-base font-semibold text-gray-900">@money($quote->total_centavos)</p>

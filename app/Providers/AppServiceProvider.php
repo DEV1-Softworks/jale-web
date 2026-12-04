@@ -6,16 +6,20 @@ namespace App\Providers;
 
 use App\Enums\QuoteStatus;
 use App\Models\Quote;
+use App\Models\User;
 use App\Pey\WorkerCredentialsResolver;
 use App\Support\LocalTime;
 use App\Support\Money;
 use Dev1\Pey\Laravel\Tenancy\TenantCredentialsResolver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 final class AppServiceProvider extends ServiceProvider
@@ -51,6 +55,14 @@ final class AppServiceProvider extends ServiceProvider
             ->where('token', $token)
             ->where('status', '!=', QuoteStatus::Draft)
             ->firstOrFail());
+
+        // The number of new payments on the worker's menu, on every page
+        // that has the menu.
+        View::composer('layouts.navigation', static function (ViewContract $view): void {
+            $user = Auth::user();
+
+            $view->with('newPayments', $user instanceof User ? $user->newPaymentCount() : 0);
+        });
 
         $this->configureRateLimits();
     }

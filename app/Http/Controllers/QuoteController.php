@@ -6,12 +6,15 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateQuote;
 use App\Actions\UpdateQuote;
+use App\Enums\PaymentStatus;
 use App\Enums\QuoteItemKind;
 use App\Exceptions\QuoteStateException;
 use App\Http\Requests\QuoteRequest;
+use App\Models\Payment;
 use App\Models\Quote;
 use App\Support\LocalTime;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +31,11 @@ final class QuoteController extends Controller
         Gate::authorize('viewAny', Quote::class);
 
         return view('quotes.index', [
-            'quotes' => $this->currentUser($request)->quotes()->latest()->latest('id')->paginate(20),
+            'quotes' => $this->currentUser($request)->quotes()
+                ->withCount(['payments as new_payments_count' => static fn (Builder $payments) => $payments
+                    ->whereIn('status', [PaymentStatus::Paid, PaymentStatus::AmountMismatch])
+                    ->whereNull('seen_at')])
+                ->latest()->latest('id')->paginate(20),
         ]);
     }
 
@@ -79,8 +86,19 @@ final class QuoteController extends Controller
     {
         Gate::authorize('view', $quote);
 
+        $quote->load('items', 'events', 'payments');
+
+        // Opening the quote is seeing its payments: they stop counting as
+        // new on the menu. This page still marks them, once.
+        $newPayments = $quote->payments
+            ->filter(static fn (Payment $payment): bool => $payment->isSettled() && $payment->seen_at === null)
+            ->modelKeys();
+
+        Payment::query()->whereKey($newPayments)->whereNull('seen_at')->update(['seen_at' => now()]);
+
         return view('quotes.show', [
-            'quote' => $quote->load('items', 'events', 'payments'),
+            'quote' => $quote,
+            'newPayments' => $newPayments,
             'canCharge' => $this->currentUser($request)->canCharge(),
         ]);
     }

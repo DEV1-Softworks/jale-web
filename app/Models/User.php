@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\PaymentStatus;
 use App\Enums\Trade;
 use App\Notifications\QueuedVerifyEmail;
 use Database\Factories\UserFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -69,6 +71,29 @@ class User extends Authenticatable implements MustVerifyEmail
     public function quotes(): HasMany
     {
         return $this->hasMany(Quote::class);
+    }
+
+    /**
+     * The charges of this worker's quotes.
+     *
+     * @return HasManyThrough<Payment, Quote, $this>
+     */
+    public function payments(): HasManyThrough
+    {
+        return $this->hasManyThrough(Payment::class, Quote::class);
+    }
+
+    /**
+     * Charges Pey confirmed (paid, or paid with another amount) since the
+     * worker last opened their quote: the number on the menu.
+     */
+    public function newPaymentCount(): int
+    {
+        // Quotes have a status too: the columns are named in full.
+        return $this->payments()
+            ->whereIn('payments.status', [PaymentStatus::Paid, PaymentStatus::AmountMismatch])
+            ->whereNull('payments.seen_at')
+            ->count();
     }
 
     /**

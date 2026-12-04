@@ -47,6 +47,18 @@
                 </div>
             @endunless
 
+            @if ($newPayments > 0)
+                <div role="status" class="rounded-md border border-green-700 bg-green-50 p-4 text-sm text-green-900">
+                    <p class="font-semibold">
+                        ✓ {{ $newPayments === 1 ? 'Tienes 1 pago nuevo' : 'Tienes '.$newPayments.' pagos nuevos' }}
+                    </p>
+
+                    <a href="{{ route('quotes.index') }}" class="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-md border border-green-800 bg-white px-4 py-3 text-base font-semibold text-green-900 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto sm:inline-flex">
+                        Ver mis cotizaciones
+                    </a>
+                </div>
+            @endif
+
             <section class="rounded-lg bg-white p-5 shadow-sm" aria-labelledby="cotizaciones">
                 <h3 id="cotizaciones" class="text-lg font-semibold text-gray-900">Cotizaciones</h3>
 
