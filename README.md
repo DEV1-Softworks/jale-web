@@ -15,9 +15,10 @@ Work in progress. What works today:
 - A worker registers, verifies their email and fills in their trade, zone, phone and public link.
 - Each worker has a public page at `/t/{slug}` where anyone can ask for a quote. The worker gets an email and sees the request in the app.
 - A worker builds a quote with labor and materials, a deposit percentage and a validity date, and sends its link by WhatsApp. Totals are computed on the server in centavos.
+- The client opens the link at `/q/{token}` with no account, sees the quote and accepts it with their name, phone and consent. The worker sees when it was opened and accepted. An unknown token, or a quote that was never sent, answers 404.
 - Security headers with a Content Security Policy, rate limits on the public pages, and a privacy notice at `/privacidad`.
 
-The page where the client accepts the quote, payments and receipts come next.
+Connecting a Pey account, payments and receipts come next.
 
 ## Quick start
 

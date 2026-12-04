@@ -68,6 +68,9 @@ final class Quote extends Model
             'balance_centavos' => 'integer',
             'sent_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'viewed_at' => 'datetime',
+            'accepted_at' => 'datetime',
+            'privacy_accepted_at' => 'datetime',
         ];
     }
 
@@ -165,10 +168,38 @@ final class Quote extends Model
     }
 
     /**
+     * The phone the client typed when they accepted, masked: the worker's
+     * pages and the public page are read by people who did not type it.
+     */
+    public function maskedAcceptedPhone(): ?string
+    {
+        return $this->accepted_phone === null ? null : Phone::mask($this->accepted_phone);
+    }
+
+    /**
+     * The client can still say yes: the quote was sent, nobody answered
+     * it and its validity has not passed.
+     */
+    public function canBeAccepted(): bool
+    {
+        return $this->status === QuoteStatus::Sent && ! $this->validityHasPassed();
+    }
+
+    /**
+     * What the client is told: the quote expired, or nobody answered it
+     * before its validity passed.
+     */
+    public function hasExpiredForClient(): bool
+    {
+        return $this->status === QuoteStatus::Expired
+            || ($this->status === QuoteStatus::Sent && $this->validityHasPassed());
+    }
+
+    /**
      * The link the client opens.
      */
     public function publicUrl(): string
     {
-        return url('/q/'.$this->token);
+        return route('public-quote.show', ['publicQuote' => $this->token]);
     }
 }

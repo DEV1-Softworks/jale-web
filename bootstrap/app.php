@@ -8,6 +8,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -24,4 +26,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // A client reads a quote for a while and then taps the button: by
+        // then the form's token may have expired. Send them back to the
+        // page, with a new token, instead of a "Page Expired" error.
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419 || ! $request->is('q/*/aceptar', 't/*/solicitudes')) {
+                return null;
+            }
+
+            return redirect()
+                ->to('/'.Str::beforeLast($request->path(), '/'))
+                ->with('error', __('The page expired while you were reading it. Try again.'));
+        });
     })->create();

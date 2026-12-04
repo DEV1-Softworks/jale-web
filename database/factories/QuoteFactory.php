@@ -56,12 +56,28 @@ final class QuoteFactory extends Factory
 
     public function accepted(): static
     {
-        return $this->state(fn (): array => ['status' => QuoteStatus::Accepted, 'sent_at' => now()]);
+        return $this->state(fn (): array => ['status' => QuoteStatus::Accepted, 'sent_at' => now(), ...self::acceptance()]);
     }
 
     public function depositPaid(): static
     {
-        return $this->state(fn (): array => ['status' => QuoteStatus::DepositPaid, 'sent_at' => now()]);
+        return $this->state(fn (): array => ['status' => QuoteStatus::DepositPaid, 'sent_at' => now(), ...self::acceptance()]);
+    }
+
+    /**
+     * What the client typed on the public page.
+     *
+     * @return array<string, mixed>
+     */
+    private static function acceptance(): array
+    {
+        return [
+            'viewed_at' => now(),
+            'accepted_at' => now(),
+            'accepted_name' => 'María López',
+            'accepted_phone' => '3398765432',
+            'privacy_accepted_at' => now(),
+        ];
     }
 
     public function cancelled(): static
