@@ -136,3 +136,21 @@ it('takes a quote from the worker\'s phone to a receipt paid in full', function 
         ->assertNoJavaScriptErrors()
         ->assertScript(FITS_THE_SCREEN);
 });
+
+it('says on a phone that fake mode is not real, without breaking the page', function (Closure $uri): void {
+    config(['jale.pey_mode' => 'fake']);
+    $quote = Quote::factory()->for(plumberWhoCharges(), 'worker')->accepted()->create();
+
+    $page = $this->actingAs($quote->worker)->visit($uri($quote))->withUserAgent(PHONE_BROWSER)->on()->galaxyS22();
+
+    $page->assertSee('Modo de prueba: los cobros no son reales y no se mueve dinero.')
+        ->assertNoJavaScriptErrors()
+        ->assertNoConsoleLogs()
+        ->assertScript(FITS_THE_SCREEN);
+
+    expect($page->script(SHORT_CONTROLS))->toBe([]);
+})->with([
+    'the client\'s quote' => [fn (Quote $quote): string => '/q/'.$quote->token],
+    'the receipt' => [fn (Quote $quote): string => '/r/'.$quote->receipt_token],
+    'the worker\'s quote' => [fn (Quote $quote): string => '/quotes/'.$quote->token],
+]);
