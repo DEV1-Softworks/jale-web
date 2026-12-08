@@ -13,7 +13,7 @@ Jale runs on one server with Docker Compose. `compose.prod.yaml` starts six serv
 
 The image holds the code, its PHP dependencies without the development ones, and the built assets. Nothing is installed or built on the server outside Docker.
 
-**What CI proves and what it does not.** The `production` job builds this image and runs this stack on every pull request: it checks that the app answers in production mode with debug off, the headers, what is in the image, and a backup followed by a restore. It runs over plain HTTP. Two things have never run anywhere yet: getting the certificate for the real domain, and `make deploy` over SSH. Expect to watch the first deploy.
+**What CI proves and what it does not.** The `production` job builds this image and runs this stack on every pull request: it checks that the app answers in production mode with debug off, the headers, what is in the image, a backup followed by a restore, and a second site behind the same Caddy (section 8). It runs over plain HTTP. Two things have never run anywhere yet: getting the certificate for the real domain, and `make deploy` over SSH. Expect to watch the first deploy.
 
 ## 1. Before the first deploy
 
@@ -36,6 +36,8 @@ git clone git@github.com:DEV1-Softworks/jale-web.git /srv/jale
 cd /srv/jale
 git checkout --detach origin/master     # or a tag, for example v0.1.0
 ```
+
+Before the first release `master` holds no code: check out `origin/develop` instead, and pass `DEPLOY_REF=develop` to `make deploy` (section 4).
 
 Create `/srv/jale/.env` (section 3), then:
 
@@ -152,7 +154,52 @@ On the server, in `/srv/jale`:
 
 Do not delete the `jale-prod_caddy-data` volume: it holds the certificate, and Let's Encrypt limits how often a new one can be issued.
 
-## 8. Not covered yet
+## 8. Sharing the server with another site
+
+Jale's Caddy owns ports 80 and 443, so no other web server can listen on them. To run a second site on the same server, for example a store at `tienda.dev1.mx`, let the same Caddy serve it: Caddy gets a certificate for the second name and passes its requests to the other site's container over plain HTTP.
+
+The other site keeps its own Compose project, its own database and its own files. Jale never starts it, stops it or reads its data. Only Jale's web server joins the network they share; Jale's queue, scheduler, database and Redis stay out of the other site's reach.
+
+**On the server**, add two lines to `/srv/jale/.env` and run `make prod-up`:
+
+```dotenv
+# The second site's name, and the container and port that answer for it.
+SHARED_SITE_NAME=tienda.dev1.mx
+SHARED_SITE_UPSTREAM=tienda:80
+```
+
+- `SHARED_SITE_NAME` needs its own DNS `A` record that points to this server, created before `make prod-up`, for the same reason as Jale's.
+- `SHARED_SITE_UPSTREAM` is a name the other container has on the shared network, and the port it listens on inside the container.
+- With `SHARED_SITE_NAME` set, every `make prod-*` target adds `compose.shared-host.yaml` by itself, and `make prod-up` creates the Docker network `shared-host` if it is missing. To stop sharing, remove the two lines and run `make prod-up`.
+
+**In the other site's Compose project**, put the container that serves HTTP on that network, with the name used above. It must not publish ports 80 or 443 on the server itself.
+
+```yaml
+services:
+    web:
+        networks:
+            default:
+            shared-host:
+                aliases:
+                    - tienda
+
+networks:
+    shared-host:
+        external: true
+```
+
+Start Jale first, so the network exists, then the other site. Until the other site is up, its address answers 502 and Jale is not affected.
+
+What the other site has to know:
+
+- Caddy ends HTTPS. The other site receives plain HTTP with `X-Forwarded-Proto: https`, the visitor's address in `X-Forwarded-For`, and the `Host` header unchanged. An application that builds links or redirects from the scheme must be told to trust that header, or it redirects for ever.
+- None of Jale's headers apply to it, including the Content Security Policy. It sends its own.
+- A deploy of Jale restarts Caddy, so the other site is also down for those few seconds.
+- The two sites share one machine: its memory, its disk and its fate. Use 4 GB of memory, and keep the other site as up to date as Jale.
+
+CI serves a second site this way on every pull request, over plain HTTP. Getting a certificate for a second name has never run anywhere yet.
+
+## 9. Not covered yet
 
 - Backups are not copied off the server, and nothing alerts when one fails.
 - Nothing watches the site from outside or tells you when it is down.

@@ -25,7 +25,11 @@ TEST_ENV := -e DB_CONNECTION=pgsql -e DB_DATABASE=jale_test
 
 # Production. PROD runs on the server; `make deploy` runs on your machine and
 # reaches the server over SSH.
-PROD := docker compose -f compose.prod.yaml
+#
+# When the server's .env names a second site (SHARED_SITE_NAME), the same
+# Caddy serves it too: docs/deploy.md, "Sharing the server".
+SHARED_SITE := $(strip $(shell sed -n 's/^SHARED_SITE_NAME=//p' .env 2>/dev/null))
+PROD := docker compose -f compose.prod.yaml $(if $(SHARED_SITE),-f compose.shared-host.yaml)
 DEPLOY_HOST ?=
 DEPLOY_PATH ?= /srv/jale
 DEPLOY_REF ?= master
@@ -104,6 +108,7 @@ deploy: ## From your machine: put DEPLOY_REF on the server and restart it
 
 prod-up: ## On the server: build, back up the database, migrate and start
 	@test -f .env || { echo "There is no .env here. docs/deploy.md lists what it must hold."; exit 1; }
+	@if [ -n '$(SHARED_SITE)' ]; then docker network inspect shared-host > /dev/null 2>&1 || docker network create shared-host; fi
 	$(PROD) build
 	$(PROD) up --detach --wait postgres redis
 	$(PROD) run --rm backup once
