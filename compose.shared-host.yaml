@@ -1,0 +1,26 @@
+# Optional, on top of compose.prod.yaml: a second site on the same server,
+# behind the same Caddy and the same ports 80 and 443. docs/deploy.md,
+# "Sharing the server", explains it.
+#
+# `make prod-up` and the other prod-* targets add this file by themselves when
+# the server's .env sets SHARED_SITE_NAME. The other site runs in its own
+# Compose project and joins the network named here; Jale never starts it,
+# stops it or reads its data.
+
+services:
+    app:
+        environment:
+            SHARED_SITE_NAME: ${SHARED_SITE_NAME:?Set SHARED_SITE_NAME in .env, for example tienda.dev1.mx}
+            SHARED_SITE_UPSTREAM: ${SHARED_SITE_UPSTREAM:?Set SHARED_SITE_UPSTREAM in .env, for example tienda:80}
+        volumes:
+            - ./docker/shared-site.caddy:/etc/frankenphp/sites/shared-site.caddy:ro
+        # Only the web server joins it: the queue, the scheduler, the database
+        # and Redis stay out of the other site's reach.
+        networks:
+            - default
+            - shared-host
+
+networks:
+    shared-host:
+        name: shared-host
+        external: true

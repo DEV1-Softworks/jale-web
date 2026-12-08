@@ -1,0 +1,15 @@
+# A second site on the server that runs Jale, behind the same Caddy
+# (docs/deploy.md, "Sharing the server"). compose.shared-host.yaml mounts this
+# file where docker/Caddyfile imports it.
+#
+# Caddy gets a certificate for SHARED_SITE_NAME and passes every request to
+# SHARED_SITE_UPSTREAM, a container on the shared network, over plain HTTP. It
+# tells that container the visitor's address and that they came over https
+# (X-Forwarded-For, X-Forwarded-Proto), and leaves the Host header as it is.
+#
+# Nothing of Jale applies here: not its headers, its Content Security Policy
+# or its files. The other site answers for itself.
+{$SHARED_SITE_NAME} {
+	encode zstd gzip
+	reverse_proxy {$SHARED_SITE_UPSTREAM}
+}

@@ -41,3 +41,8 @@
 http://:8080 {
 	import app
 }
+
+# Other sites on the same server (docs/deploy.md, "Sharing the server").
+# compose.shared-host.yaml puts a file here. Without it the pattern matches
+# nothing, Caddy says so in a warning, and Jale is the only site.
+import /etc/frankenphp/sites/*.caddy
