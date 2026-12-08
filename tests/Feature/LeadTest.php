@@ -254,6 +254,10 @@ describe('the worker\'s list', function (): void {
     });
 
     it('shows a worker their requests, newest first, with the phone masked', function (): void {
+        // A fixed day: the first request is a day older than it, and the second
+        // was made an hour before it, whatever today's date is.
+        $this->travelTo('2026-12-04 00:00:00');
+
         $worker = plumber();
         Lead::factory()->for($worker, 'worker')->create(['name' => 'Primera Persona', 'created_at' => now()->subDay()]);
         Lead::factory()->for($worker, 'worker')->create([
@@ -262,8 +266,6 @@ describe('the worker\'s list', function (): void {
             'message' => 'Tengo una fuga en el baño.',
             'created_at' => '2026-12-03 23:05:00',
         ]);
-
-        $this->travelTo('2026-12-04 00:00:00');
 
         $response = $this->actingAs($worker)->get('/leads')->assertOk();
 
