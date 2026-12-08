@@ -448,6 +448,46 @@ jobs:
           test "$(query 'select string_agg(note, chr(44)) from ci_marker;')" = "before"
           curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://localhost/up > /dev/null
 
+      # docs/deploy.md, "Sharing the server": with SHARED_SITE_NAME in .env the
+      # same Caddy serves a second site from another container. That container
+      # here is PHP's own web server, started from the image that was just built.
+      - name: Share the server with a second site
+        run: |
+          site="${RUNNER_TEMP}/second-site"
+          mkdir -p "$site"
+          echo '<?php echo "second site host=", $_SERVER["HTTP_HOST"] ?? "", " proto=", $_SERVER["HTTP_X_FORWARDED_PROTO"] ?? "", " for=", isset($_SERVER["HTTP_X_FORWARDED_FOR"]) ? "set" : "missing";' > "${site}/index.php"
+          {
+            echo "SHARED_SITE_NAME=http://store.localhost"
+            echo "SHARED_SITE_UPSTREAM=second-site:8080"
+          } >> .env
+          make prod-up
+          docker run --detach --name second-site --network shared-host --network-alias second-site \
+            --volume "${site}:/site:ro" --entrypoint php jale-app:prod -S 0.0.0.0:8080 -t /site
+          curl -fsS --retry 10 --retry-delay 2 --retry-all-errors --resolve store.localhost:80:127.0.0.1 \
+            -D second-headers.txt -o second-body.txt http://store.localhost/
+          cat second-body.txt
+          grep -q 'second site host=store.localhost proto=http for=set' second-body.txt
+          # Nothing of Jale reaches the other site: its policy would break another application.
+          if grep -qiE '^(content-security-policy|x-frame-options):' second-headers.txt; then
+            echo "::error::Jale's security headers were added to the second site."
+            exit 1
+          fi
+          # Jale is still Jale, with its own headers, and the second site is not Jale.
+          curl -fsS http://localhost/login | grep -q 'Iniciar sesión'
+          curl -fsSI http://localhost/login | grep -qi "^content-security-policy: default-src 'self'"
+          if grep -q 'Iniciar sesión' second-body.txt; then
+            echo "::error::The second site's address answered with Jale."
+            exit 1
+          fi
+          # Only the web server is on the shared network.
+          members="$(docker network inspect shared-host --format '{{range .Containers}}{{.Name}} {{end}}')"
+          echo "On the shared network: ${members}"
+          test "$(echo "$members" | wc -w)" = "2"
+          echo "$members" | grep -q 'jale-prod-app-1'
+          for service in app queue scheduler postgres redis backup; do
+            test "$(docker compose -f compose.prod.yaml -f compose.shared-host.yaml ps --format '{{.State}}' "$service")" = "running"
+          done
+
       - name: Show the logs
         if: failure()
         run: $PROD logs --no-color --tail=200
